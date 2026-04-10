@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — annotate.fun</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #FAFAF7;
+    --surface: #FFFFFF;
+    --ink: #1C1917;
+    --ink-muted: #78716C;
+    --border: #E7E5E4;
+    --sidebar-bg: #1C1917;
+    --amber: #F59E0B;
+    --amber-deep: #92400E;
+    --amber-light: #FEF3C7;
+    --amber-hover: #D97706;
+    --emerald: #10B981;
+    --emerald-deep: #065F46;
+    --emerald-light: #D1FAE5;
+    --font-serif: 'Instrument Serif', Georgia, serif;
+    --font-sans: 'Geist', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --r-sm: 4px; --r-md: 8px; --r-lg: 12px; --r-xl: 16px;
+    --shadow-sm: 0 1px 3px rgba(28,25,23,0.08);
+    --shadow-md: 0 4px 12px rgba(28,25,23,0.10);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    display: flex; height: 100vh; overflow: hidden;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 240px; flex-shrink: 0;
+    background: var(--sidebar-bg);
+    display: flex; flex-direction: column;
+    height: 100vh; overflow-y: auto;
+  }
+
+  .sidebar-logo {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    font-family: var(--font-serif);
+    font-size: 20px;
+    color: white;
+    text-decoration: none;
+    display: block;
+  }
+  .sidebar-logo span { color: var(--amber); }
+
+  .sidebar-section {
+    padding: 20px 12px 8px;
+  }
+  .sidebar-section-title {
+    font-size: 10px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    color: rgba(255,255,255,0.3);
+    padding: 0 8px; margin-bottom: 4px;
+  }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px;
+    border-radius: var(--r-md);
+    font-size: 14px; font-weight: 500;
+    color: rgba(255,255,255,0.55);
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    border: none; background: transparent; width: 100%; text-align: left;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.9); }
+  .nav-item.active {
+    background: rgba(245,158,11,0.15);
+    color: var(--amber);
+  }
+  .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+  .nav-item .badge {
+    margin-left: auto;
+    background: var(--amber);
+    color: var(--ink);
+    font-size: 10px; font-weight: 700;
+    padding: 2px 7px; border-radius: 999px;
+    font-family: var(--font-mono);
+  }
+
+  .sidebar-bottom {
+    margin-top: auto;
+    padding: 12px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+  }
+  .user-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px;
+    border-radius: var(--r-md);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .user-row:hover { background: rgba(255,255,255,0.07); }
+  .user-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--amber);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-serif); font-size: 14px;
+    color: var(--ink); font-weight: 700;
+    flex-shrink: 0;
+  }
+  .user-info { flex: 1; overflow: hidden; }
+  .user-name {
+    font-size: 13px; font-weight: 600; color: white;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .user-level {
+    font-size: 11px; color: rgba(255,255,255,0.4);
+    font-family: var(--font-mono);
+  }
+
+  /* ── MAIN ── */
+  .main {
+    flex: 1; overflow-y: auto;
+    display: flex; flex-direction: column;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    padding: 16px 32px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .topbar-greeting {
+    font-family: var(--font-serif);
+    font-size: 20px; color: var(--ink);
+  }
+  .topbar-greeting em { font-style: italic; color: var(--amber); }
+  .topbar-actions { display: flex; align-items: center; gap: 12px; }
+  .topbar-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 16px;
+    background: var(--amber); color: var(--ink);
+    border: none; border-radius: var(--r-lg);
+    font-family: var(--font-sans);
+    font-size: 13px; font-weight: 700;
+    cursor: pointer; text-decoration: none;
+    transition: background 0.15s;
+  }
+  .topbar-btn:hover { background: var(--amber-hover); }
+  .notif-btn {
+    width: 36px; height: 36px;
+    border: 1px solid var(--border); border-radius: var(--r-md);
+    background: transparent; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; position: relative;
+    transition: border-color 0.15s;
+  }
+  .notif-btn:hover { border-color: var(--ink); }
+  .notif-dot {
+    position: absolute; top: 6px; right: 6px;
+    width: 7px; height: 7px;
+    background: var(--amber); border-radius: 50%;
+    border: 1.5px solid var(--surface);
+  }
+
+  /* ── CONTENT ── */
+  .content { padding: 32px; flex: 1; }
+
+  /* ── EARNINGS ROW ── */
+  .earnings-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-xl);
+    padding: 20px 24px;
+    position: relative; overflow: hidden;
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+  .stat-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+  .stat-card.featured {
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+  .stat-card.featured .sc-label { color: rgba(255,255,255,0.4); }
+  .stat-card.featured .sc-value { color: var(--amber); }
+  .stat-card.featured .sc-change { color: var(--emerald); }
+
+  .sc-label {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--ink-muted); margin-bottom: 8px;
+  }
+  .sc-value {
+    font-family: var(--font-mono);
+    font-size: 28px; font-weight: 700; color: var(--ink);
+    line-height: 1; margin-bottom: 6px;
+  }
+  .sc-change {
+    font-size: 12px; color: var(--emerald);
+    display: flex; align-items: center; gap: 4px;
+  }
+  .sc-change.down { color: #EF4444; }
+  .sc-sub { font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
+
+  .stat-sparkline {
+    position: absolute; bottom: 0; right: 0;
+    width: 80px; height: 40px; opacity: 0.2;
+  }
+
+  /* ── TWO COL LAYOUT ── */
+  .two-col { display: grid; grid-template-columns: 1fr 360px; gap: 24px; }
+
+  /* ── TASK QUEUE ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-xl);
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .card-title {
+    font-family: var(--font-serif);
+    font-size: 18px; color: var(--ink);
+  }
+  .card-action {
+    font-size: 13px; font-weight: 600; color: var(--amber);
+    text-decoration: none; cursor: pointer;
+    border: none; background: transparent;
+    transition: color 0.15s;
+  }
+  .card-action:hover { color: var(--amber-hover); }
+
+  /* Filter pills */
+  .filter-row {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; gap: 8px; overflow-x: auto;
+  }
+  .filter-pill {
+    font-size: 12px; font-weight: 600;
+    padding: 5px 14px; border-radius: 999px;
+    border: 1px solid var(--border);
+    background: transparent; color: var(--ink-muted);
+    cursor: pointer; white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .filter-pill.active {
+    background: var(--amber-light);
+    border-color: var(--amber);
+    color: var(--amber-deep);
+  }
+  .filter-pill:hover:not(.active) { border-color: var(--ink-muted); color: var(--ink); }
+
+  /* Task list */
+  .task-list { padding: 8px; }
+  .task-row {
+    display: flex; align-items: center; gap: 16px;
+    padding: 14px 16px;
+    border-radius: var(--r-lg);
+    cursor: pointer;
+    transition: background 0.15s;
+    text-decoration: none;
+    color: inherit;
+  }
+  .task-row:hover { background: var(--bg); }
+
+  .task-thumb {
+    width: 48px; height: 48px; border-radius: var(--r-lg);
+    background: var(--bg); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .task-details { flex: 1; min-width: 0; }
+  .task-title {
+    font-size: 14px; font-weight: 600; color: var(--ink);
+    margin-bottom: 4px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .task-meta-row {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .task-tag {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.05em; padding: 2px 7px; border-radius: 999px;
+  }
+  .tag-image { background: #EFF6FF; color: #1D4ED8; }
+  .tag-text { background: var(--amber-light); color: var(--amber-deep); }
+  .tag-audio { background: var(--emerald-light); color: var(--emerald-deep); }
+  .tag-video { background: #FCE7F3; color: #9D174D; }
+
+  .task-count { font-size: 12px; color: var(--ink-muted); }
+
+  .task-right { text-align: right; flex-shrink: 0; }
+  .task-pay-amt {
+    font-family: var(--font-mono);
+    font-size: 16px; font-weight: 700;
+    color: var(--emerald-deep);
+    display: block; margin-bottom: 4px;
+  }
+  .task-time {
+    font-size: 11px; color: var(--ink-muted);
+  }
+  .task-difficulty {
+    display: flex; gap: 2px; justify-content: flex-end; margin-top: 4px;
+  }
+  .task-difficulty span {
+    width: 6px; height: 6px; border-radius: 1px;
+    background: var(--border);
+  }
+  .task-difficulty span.filled { background: var(--amber); }
+
+  .divider { height: 1px; background: var(--border); margin: 4px 16px; }
+
+  /* ── ACTIVITY / RIGHT PANEL ── */
+  .right-col { display: flex; flex-direction: column; gap: 24px; }
+
+  /* Streak card */
+  .streak-card {
+    background: var(--ink);
+    border-radius: var(--r-xl);
+    padding: 24px;
+    color: white;
+  }
+  .streak-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .streak-title {
+    font-family: var(--font-serif);
+    font-size: 18px; color: white;
+  }
+  .streak-flame { font-size: 24px; }
+  .streak-number {
+    font-family: var(--font-mono);
+    font-size: 48px; font-weight: 700;
+    color: var(--amber); line-height: 1;
+    margin-bottom: 4px;
+  }
+  .streak-label { font-size: 13px; color: rgba(255,255,255,0.45); margin-bottom: 20px; }
+  .streak-days {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px;
+  }
+  .day-cell {
+    aspect-ratio: 1;
+    border-radius: var(--r-sm);
+    background: rgba(255,255,255,0.08);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-family: var(--font-mono);
+    color: rgba(255,255,255,0.3);
+    font-weight: 600;
+  }
+  .day-cell.done { background: rgba(245,158,11,0.25); color: var(--amber); }
+  .day-cell.today { background: var(--amber); color: var(--ink); }
+
+  /* Level card */
+  .level-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-xl);
+    padding: 24px;
+  }
+  .level-header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 16px;
+  }
+  .level-badge {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.08em;
+    background: var(--amber-light); color: var(--amber-deep);
+    padding: 4px 10px; border-radius: 999px;
+  }
+  .level-points {
+    font-family: var(--font-mono);
+    font-size: 12px; color: var(--ink-muted);
+  }
+  .level-title {
+    font-family: var(--font-serif); font-size: 20px; color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .level-sub { font-size: 13px; color: var(--ink-muted); margin-bottom: 16px; }
+  .level-bar-bg {
+    height: 8px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 4px; overflow: hidden; margin-bottom: 8px;
+  }
+  .level-bar-fill {
+    height: 100%; background: var(--amber); border-radius: 4px;
+    width: 68%; transition: width 1.2s ease;
+  }
+  .level-bar-label {
+    display: flex; justify-content: space-between;
+    font-size: 11px; color: var(--ink-muted); font-family: var(--font-mono);
+  }
+
+  /* Recent earnings */
+  .recent-list { padding: 8px; }
+  .recent-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 16px; border-radius: var(--r-md);
+  }
+  .recent-icon {
+    width: 32px; height: 32px; border-radius: var(--r-md);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; flex-shrink: 0;
+  }
+  .ri-green { background: var(--emerald-light); }
+  .ri-amber { background: var(--amber-light); }
+  .recent-info { flex: 1; }
+  .recent-title { font-size: 13px; font-weight: 500; color: var(--ink); }
+  .recent-time { font-size: 11px; color: var(--ink-muted); }
+  .recent-amt {
+    font-family: var(--font-mono);
+    font-size: 13px; font-weight: 700; color: var(--emerald-deep);
+  }
+  .recent-amt.debit { color: var(--ink-muted); }
+
+  /* ── MINI CHART (sparkline via canvas alternative) ── */
+  .chart-area {
+    height: 160px;
+    background: var(--bg);
+    border-radius: var(--r-lg);
+    margin: 0 16px 16px;
+    position: relative;
+    overflow: hidden;
+    display: flex; align-items: flex-end;
+    padding: 16px 16px 0;
+    gap: 6px;
+  }
+  .chart-bar {
+    flex: 1;
+    border-radius: var(--r-sm) var(--r-sm) 0 0;
+    background: var(--amber-light);
+    min-height: 8px;
+    transition: background 0.15s;
+    position: relative;
+  }
+  .chart-bar:hover { background: var(--amber); }
+  .chart-bar.today { background: var(--amber); }
+  .chart-bar-label {
+    position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%);
+    font-size: 10px; font-family: var(--font-mono); color: var(--ink-muted);
+    white-space: nowrap;
+  }
+  .chart-y-labels {
+    position: absolute; left: 0; top: 0; bottom: 24px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    font-size: 10px; font-family: var(--font-mono); color: var(--ink-muted);
+    padding: 8px 8px 0;
+    pointer-events: none;
+  }
+
+  /* ── EMPTY / LOADING STATES ── */
+  .empty-state {
+    padding: 48px 24px;
+    text-align: center;
+    color: var(--ink-muted);
+  }
+  .empty-icon { font-size: 40px; margin-bottom: 16px; }
+  .empty-title { font-family: var(--font-serif); font-size: 18px; color: var(--ink); margin-bottom: 8px; }
+  .empty-sub { font-size: 14px; }
+
+  /* ── TOAST ── */
+  .toast-container {
+    position: fixed; bottom: 24px; right: 24px; z-index: 200;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .toast {
+    background: var(--ink); color: white;
+    padding: 14px 20px;
+    border-radius: var(--r-xl);
+    font-size: 14px; font-weight: 500;
+    box-shadow: var(--shadow-md);
+    display: flex; align-items: center; gap: 10px;
+    animation: slideUp 0.25s ease;
+    max-width: 320px;
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .toast-icon { font-size: 18px; }
+
+  @media (max-width: 1100px) {
+    .two-col { grid-template-columns: 1fr; }
+    .right-col { display: grid; grid-template-columns: 1fr 1fr; }
+    .earnings-row { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    .right-col { grid-template-columns: 1fr; }
+    .earnings-row { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <a href="index.html" class="sidebar-logo">annotate<span>.</span>fun</a>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-title">Main</div>
+    <a href="#" class="nav-item active">
+      <span class="icon">⚡</span> Dashboard
+    </a>
+    <a href="workspace.html" class="nav-item">
+      <span class="icon">🎯</span> Find tasks
+      <span class="badge">24</span>
+    </a>
+    <a href="#" class="nav-item">
+      <span class="icon">⏳</span> In progress
+      <span class="badge">3</span>
+    </a>
+    <a href="#" class="nav-item">
+      <span class="icon">✅</span> Completed
+    </a>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-title">Earnings</div>
+    <a href="#" class="nav-item">
+      <span class="icon">💸</span> Payouts
+    </a>
+    <a href="#" class="nav-item">
+      <span class="icon">📊</span> Analytics
+    </a>
+    <a href="#" class="nav-item">
+      <span class="icon">🏆</span> Leaderboard
+    </a>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-title">Learn</div>
+    <a href="#" class="nav-item">
+      <span class="icon">📚</span> Training center
+    </a>
+    <a href="#" class="nav-item">
+      <span class="icon">🎓</span> Certifications
+    </a>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-title">Account</div>
+    <a href="#" class="nav-item">
+      <span class="icon">⚙️</span> Settings
+    </a>
+    <a href="#" class="nav-item">
+      <span class="icon">🔔</span> Notifications
+    </a>
+  </div>
+
+  <div class="sidebar-bottom">
+    <div class="user-row">
+      <div class="user-avatar">M</div>
+      <div class="user-info">
+        <div class="user-name">Meera Nair</div>
+        <div class="user-level">Gold · Level 7</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-greeting">
+      Good morning, <em>Meera</em> 👋
+    </div>
+    <div class="topbar-actions">
+      <button class="notif-btn" onclick="showToast('💸', '₹842 earned today — keep going!')">
+        🔔
+        <span class="notif-dot"></span>
+      </button>
+      <a href="workspace.html" class="topbar-btn">
+        ⚡ Start annotating →
+      </a>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- EARNINGS STATS -->
+    <div class="earnings-row">
+      <div class="stat-card featured">
+        <div class="sc-label">Today's earnings</div>
+        <div class="sc-value" id="today-earnings">₹842</div>
+        <div class="sc-change">↑ 18% vs yesterday</div>
+      </div>
+      <div class="stat-card">
+        <div class="sc-label">This month</div>
+        <div class="sc-value">₹18,340</div>
+        <div class="sc-sub">23 days worked</div>
+      </div>
+      <div class="stat-card">
+        <div class="sc-label">Tasks completed</div>
+        <div class="sc-value">1,847</div>
+        <div class="sc-change">↑ 12% this week</div>
+      </div>
+      <div class="stat-card">
+        <div class="sc-label">Accuracy score</div>
+        <div class="sc-value">99.1<span style="font-size:16px;color:var(--ink-muted)">%</span></div>
+        <div class="sc-change">↑ 0.3% this week</div>
+      </div>
+    </div>
+
+    <!-- TWO COL -->
+    <div class="two-col">
+
+      <!-- LEFT: TASK QUEUE -->
+      <div>
+        <!-- Earnings chart -->
+        <div class="card" style="margin-bottom:24px;">
+          <div class="card-header">
+            <div class="card-title">Earnings this week</div>
+            <button class="card-action">View all →</button>
+          </div>
+          <div style="padding-top:8px;">
+            <div class="chart-area">
+              <div class="chart-y-labels">
+                <span>₹1200</span>
+                <span>₹800</span>
+                <span>₹400</span>
+                <span>₹0</span>
+              </div>
+              <div class="chart-bar" style="height:52%;margin-left:32px;"><span class="chart-bar-label">Mon</span></div>
+              <div class="chart-bar" style="height:76%"><span class="chart-bar-label">Tue</span></div>
+              <div class="chart-bar" style="height:63%"><span class="chart-bar-label">Wed</span></div>
+              <div class="chart-bar" style="height:88%"><span class="chart-bar-label">Thu</span></div>
+              <div class="chart-bar" style="height:71%"><span class="chart-bar-label">Fri</span></div>
+              <div class="chart-bar today" style="height:70%"><span class="chart-bar-label">Today</span></div>
+            </div>
+            <div style="height:24px;"></div>
+          </div>
+        </div>
+
+        <!-- Task queue -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Available tasks</div>
+            <a href="workspace.html" class="card-action">Browse all 24 →</a>
+          </div>
+          <div class="filter-row">
+            <button class="filter-pill active" onclick="filterTasks(this, 'all')">All tasks</button>
+            <button class="filter-pill" onclick="filterTasks(this, 'image')">🖼 Image</button>
+            <button class="filter-pill" onclick="filterTasks(this, 'text')">📝 Text</button>
+            <button class="filter-pill" onclick="filterTasks(this, 'audio')">🎙 Audio</button>
+            <button class="filter-pill" onclick="filterTasks(this, 'video')">🎬 Video</button>
+          </div>
+          <div class="task-list">
+
+            <a href="workspace.html" class="task-row">
+              <div class="task-thumb">🖼️</div>
+              <div class="task-details">
+                <div class="task-title">Street scene bounding boxes</div>
+                <div class="task-meta-row">
+                  <span class="task-tag tag-image">Image</span>
+                  <span class="task-count">500 images</span>
+                </div>
+              </div>
+              <div class="task-right">
+                <span class="task-pay-amt">₹3.50</span>
+                <div class="task-time">~45 min</div>
+                <div class="task-difficulty">
+                  <span class="filled"></span><span class="filled"></span><span></span>
+                </div>
+              </div>
+            </a>
+
+            <div class="divider"></div>
+
+            <a href="workspace.html" class="task-row">
+              <div class="task-thumb">📝</div>
+              <div class="task-details">
+                <div class="task-title">Product review sentiment</div>
+                <div class="task-meta-row">
+                  <span class="task-tag tag-text">Text</span>
+                  <span class="task-count">250 reviews</span>
+                </div>
+              </div>
+              <div class="task-right">
+                <span class="task-pay-amt">₹1.20</span>
+                <div class="task-time">~30 min</div>
+                <div class="task-difficulty">
+                  <span class="filled"></span><span></span><span></span>
+                </div>
+              </div>
+            </a>
+
+            <div class="divider"></div>
+
+            <a href="workspace.html" class="task-row">
+              <div class="task-thumb">🎙️</div>
+              <div class="task-details">
+                <div class="task-title">Hindi podcast transcription</div>
+                <div class="task-meta-row">
+                  <span class="task-tag tag-audio">Audio</span>
+                  <span class="task-count">15 clips</span>
+                </div>
+              </div>
+              <div class="task-right">
+                <span class="task-pay-amt">₹12.00</span>
+                <div class="task-time">~60 min</div>
+                <div class="task-difficulty">
+                  <span class="filled"></span><span class="filled"></span><span class="filled"></span>
+                </div>
+              </div>
+            </a>
+
+            <div class="divider"></div>
+
+            <a href="workspace.html" class="task-row">
+              <div class="task-thumb">🏥</div>
+              <div class="task-details">
+                <div class="task-title">Medical X-ray region labeling</div>
+                <div class="task-meta-row">
+                  <span class="task-tag tag-image">Image</span>
+                  <span class="task-count">120 images · Certified only</span>
+                </div>
+              </div>
+              <div class="task-right">
+                <span class="task-pay-amt">₹18.00</span>
+                <div class="task-time">~90 min</div>
+                <div class="task-difficulty">
+                  <span class="filled"></span><span class="filled"></span><span class="filled"></span>
+                </div>
+              </div>
+            </a>
+
+            <div class="divider"></div>
+
+            <a href="workspace.html" class="task-row">
+              <div class="task-thumb">🎬</div>
+              <div class="task-details">
+                <div class="task-title">Traffic cam object tracking</div>
+                <div class="task-meta-row">
+                  <span class="task-tag tag-video">Video</span>
+                  <span class="task-count">8 clips · 2 min each</span>
+                </div>
+              </div>
+              <div class="task-right">
+                <span class="task-pay-amt">₹45.00</span>
+                <div class="task-time">~2 hours</div>
+                <div class="task-difficulty">
+                  <span class="filled"></span><span class="filled"></span><span class="filled"></span>
+                </div>
+              </div>
+            </a>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL -->
+      <div class="right-col">
+
+        <!-- Streak -->
+        <div class="streak-card">
+          <div class="streak-header">
+            <div class="streak-title">Daily streak</div>
+            <span class="streak-flame">🔥</span>
+          </div>
+          <div class="streak-number">14</div>
+          <div class="streak-label">days in a row</div>
+          <div class="streak-days">
+            <div class="day-cell done">M</div>
+            <div class="day-cell done">T</div>
+            <div class="day-cell done">W</div>
+            <div class="day-cell done">T</div>
+            <div class="day-cell done">F</div>
+            <div class="day-cell done">S</div>
+            <div class="day-cell today">S</div>
+          </div>
+        </div>
+
+        <!-- Level -->
+        <div class="level-card">
+          <div class="level-header">
+            <span class="level-badge">Gold annotator</span>
+            <span class="level-points">6,840 / 10,000 pts</span>
+          </div>
+          <div class="level-title">Level 7</div>
+          <div class="level-sub">2,860 pts to reach Platinum</div>
+          <div class="level-bar-bg">
+            <div class="level-bar-fill"></div>
+          </div>
+          <div class="level-bar-label">
+            <span>Level 7</span>
+            <span>Level 8 (Platinum)</span>
+          </div>
+        </div>
+
+        <!-- Recent activity -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Recent activity</div>
+          </div>
+          <div class="recent-list">
+            <div class="recent-item">
+              <div class="recent-icon ri-green">💸</div>
+              <div class="recent-info">
+                <div class="recent-title">Image task completed</div>
+                <div class="recent-time">8 min ago · 24 images</div>
+              </div>
+              <span class="recent-amt">+₹84.00</span>
+            </div>
+            <div class="recent-item">
+              <div class="recent-icon ri-amber">🏆</div>
+              <div class="recent-info">
+                <div class="recent-title">Weekly bonus earned</div>
+                <div class="recent-time">Today · 100+ tasks this week</div>
+              </div>
+              <span class="recent-amt">+₹200.00</span>
+            </div>
+            <div class="recent-item">
+              <div class="recent-icon ri-green">💸</div>
+              <div class="recent-info">
+                <div class="recent-title">Text labeling batch</div>
+                <div class="recent-time">2 hours ago · 180 labels</div>
+              </div>
+              <span class="recent-amt">+₹216.00</span>
+            </div>
+            <div class="recent-item">
+              <div class="recent-icon ri-green">💸</div>
+              <div class="recent-info">
+                <div class="recent-title">Audio transcription</div>
+                <div class="recent-time">Yesterday · 4 clips</div>
+              </div>
+              <span class="recent-amt">+₹48.00</span>
+            </div>
+            <div class="recent-item">
+              <div class="recent-icon ri-amber" style="background:#EFF6FF">💳</div>
+              <div class="recent-info">
+                <div class="recent-title">Payout sent</div>
+                <div class="recent-time">Last Friday · UPI</div>
+              </div>
+              <span class="recent-amt debit">₹14,200</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toasts"></div>
+
+<script>
+  function showToast(icon, msg) {
+    const container = document.getElementById('toasts');
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.innerHTML = `<span class="toast-icon">${icon}</span> ${msg}`;
+    container.appendChild(t);
+    setTimeout(() => t.remove(), 4000);
+  }
+
+  function filterTasks(btn, type) {
+    document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  // Animate earnings counter on load
+  window.addEventListener('load', () => {
+    const el = document.getElementById('today-earnings');
+    let current = 0; const target = 842;
+    const inc = target / 60;
+    const timer = setInterval(() => {
+      current = Math.min(current + inc, target);
+      el.textContent = '₹' + Math.floor(current).toLocaleString('en-IN');
+      if (current >= target) clearInterval(timer);
+    }, 16);
+    showToast('⚡', '3 new tasks available matching your skills');
+  });
+</script>
+</body>
+</html>

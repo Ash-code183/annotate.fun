@@ -1,0 +1,1878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>annotate.fun — App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #FAFAF7;
+  --surface: #FFFFFF;
+  --ink: #1C1917;
+  --muted: #78716C;
+  --border: #E7E5E4;
+  --amber: #F59E0B;
+  --amber-deep: #92400E;
+  --amber-light: #FEF3C7;
+  --emerald: #10B981;
+  --emerald-deep: #065F46;
+  --emerald-light: #D1FAE5;
+  --red: #EF4444;
+  --blue: #3B82F6;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 20px;
+  --r-full: 9999px;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-ui: 'Geist', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: var(--font-ui);
+  background: #E5E5E5;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 20px 0;
+}
+
+/* Phone shell */
+.phone {
+  width: 390px;
+  min-height: 844px;
+  background: var(--bg);
+  border-radius: 48px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 32px 64px rgba(0,0,0,.25), 0 0 0 1px rgba(0,0,0,.1);
+}
+
+/* Screens */
+.screen {
+  display: none;
+  flex-direction: column;
+  min-height: 844px;
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  background: var(--bg);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.screen.active { display: flex; }
+
+/* Transitions */
+.screen { transition: transform 0.25s ease, opacity 0.25s ease; }
+
+/* Status bar */
+.status-bar {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.status-bar .time { font-family: var(--font-mono); }
+.status-icons { display: flex; gap: 6px; align-items: center; }
+.status-icons svg { width: 16px; height: 16px; }
+
+/* Bottom nav */
+.bottom-nav {
+  position: fixed;
+  bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 390px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: none;
+  padding: 8px 0 24px;
+  z-index: 100;
+}
+.bottom-nav.visible { display: flex; }
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  padding: 4px 0;
+  border: none;
+  background: none;
+}
+.nav-icon { width: 24px; height: 24px; color: var(--muted); transition: color .15s; }
+.nav-item.active .nav-icon { color: var(--amber); }
+.nav-label { font-size: 10px; font-weight: 500; color: var(--muted); }
+.nav-item.active .nav-label { color: var(--amber); font-weight: 600; }
+
+/* Utilities */
+.px { padding-left: 24px; padding-right: 24px; }
+.pt { padding-top: 16px; }
+.pb { padding-bottom: 16px; }
+.mb-4 { margin-bottom: 4px; }
+.mb-8 { margin-bottom: 8px; }
+.mb-12 { margin-bottom: 12px; }
+.mb-16 { margin-bottom: 16px; }
+.mb-24 { margin-bottom: 24px; }
+.mb-32 { margin-bottom: 32px; }
+
+.text-sm { font-size: 14px; }
+.text-xs { font-size: 12px; }
+.text-muted { color: var(--muted); }
+.text-emerald { color: var(--emerald-deep); }
+.text-amber { color: var(--amber-deep); }
+.font-mono { font-family: var(--font-mono); }
+.font-600 { font-weight: 600; }
+.font-700 { font-weight: 700; }
+
+.card {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--border);
+  padding: 16px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: var(--r-full);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.badge-amber { background: var(--amber-light); color: var(--amber-deep); }
+.badge-emerald { background: var(--emerald-light); color: var(--emerald-deep); }
+
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 20px;
+  border-radius: var(--r-md);
+  border: none;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  width: 100%;
+  transition: transform .1s, opacity .1s;
+}
+.btn:active { transform: scale(0.98); opacity: .9; }
+.btn-primary { background: var(--ink); color: white; }
+.btn-amber { background: var(--amber); color: var(--ink); }
+.btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--ink); }
+.btn-ghost { background: transparent; color: var(--muted); font-weight: 400; }
+
+.input-group { margin-bottom: 16px; }
+.input-label { font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 6px; display: block; }
+.input {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  background: var(--surface);
+  color: var(--ink);
+  outline: none;
+  transition: border-color .15s;
+}
+.input:focus { border-color: var(--amber); }
+.input-phone { display: flex; gap: 10px; }
+.input-flag {
+  padding: 13px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+  font-size: 20px;
+  background: var(--surface);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* ── SPLASH SCREEN ── */
+#screen-splash {
+  background: var(--ink);
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+}
+.splash-logo {
+  font-family: var(--font-serif);
+  font-size: 40px;
+  color: white;
+  font-style: italic;
+}
+.splash-logo span { color: var(--amber); }
+.splash-tagline { color: #A8A29E; font-size: 15px; text-align: center; }
+.splash-loader {
+  width: 40px; height: 4px;
+  background: rgba(255,255,255,.15);
+  border-radius: var(--r-full);
+  overflow: hidden;
+  margin-top: 16px;
+}
+.splash-loader-bar {
+  height: 100%;
+  background: var(--amber);
+  border-radius: var(--r-full);
+  animation: load 2s ease forwards;
+  width: 0%;
+}
+@keyframes load { to { width: 100%; } }
+
+/* ── ONBOARDING ── */
+.onboard-header {
+  padding: 16px 24px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.onboard-progress {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+  margin-right: 16px;
+}
+.progress-dot {
+  height: 4px;
+  flex: 1;
+  border-radius: var(--r-full);
+  background: var(--border);
+  transition: background .3s;
+}
+.progress-dot.done { background: var(--amber); }
+.skip-btn { font-size: 13px; color: var(--muted); background: none; border: none; cursor: pointer; font-family: var(--font-ui); }
+.onboard-content { flex: 1; padding: 32px 24px 24px; display: flex; flex-direction: column; }
+.onboard-icon { width: 56px; height: 56px; border-radius: var(--r-xl); display: flex; align-items: center; justify-content: center; margin-bottom: 24px; font-size: 28px; }
+.onboard-title { font-family: var(--font-serif); font-size: 28px; line-height: 1.2; color: var(--ink); margin-bottom: 8px; }
+.onboard-subtitle { font-size: 15px; color: var(--muted); line-height: 1.6; margin-bottom: 32px; }
+
+/* OTP boxes */
+.otp-boxes { display: flex; gap: 10px; justify-content: center; margin-bottom: 32px; }
+.otp-box {
+  width: 52px; height: 60px;
+  border: 2px solid var(--border);
+  border-radius: var(--r-md);
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--ink);
+  outline: none;
+  transition: border-color .15s;
+}
+.otp-box:focus { border-color: var(--amber); }
+.otp-box.filled { border-color: var(--emerald); color: var(--emerald-deep); background: var(--emerald-light); }
+
+/* Interest chips */
+.chip-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 32px; }
+.chip {
+  padding: 8px 14px;
+  border-radius: var(--r-full);
+  border: 1.5px solid var(--border);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  background: var(--surface);
+  color: var(--ink);
+  transition: all .15s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.chip.selected { border-color: var(--amber); background: var(--amber-light); color: var(--amber-deep); }
+
+/* Language picker */
+.lang-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 2px solid var(--border);
+  border-radius: var(--r-lg);
+  cursor: pointer;
+  margin-bottom: 12px;
+  transition: all .15s;
+  background: var(--surface);
+}
+.lang-option.selected { border-color: var(--amber); background: var(--amber-light); }
+.lang-flag { font-size: 28px; }
+.lang-name { font-weight: 600; font-size: 15px; color: var(--ink); }
+.lang-native { font-size: 13px; color: var(--muted); }
+.lang-check { margin-left: auto; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; }
+.lang-option.selected .lang-check { background: var(--amber); border-color: var(--amber); }
+
+/* ── HOME SCREEN ── */
+.home-header {
+  padding: 16px 24px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.greeting-line { font-size: 13px; color: var(--muted); }
+.greeting-name { font-family: var(--font-serif); font-size: 22px; color: var(--ink); font-style: italic; }
+.avatar {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: var(--amber);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--ink);
+  position: relative;
+}
+.notif-dot {
+  width: 8px; height: 8px;
+  background: var(--red);
+  border-radius: 50%;
+  position: absolute;
+  top: 0; right: 0;
+  border: 2px solid var(--bg);
+}
+
+.earnings-card {
+  margin: 0 24px 20px;
+  background: var(--ink);
+  border-radius: var(--r-xl);
+  padding: 20px;
+  color: white;
+  position: relative;
+  overflow: hidden;
+}
+.earnings-card::before {
+  content: '';
+  position: absolute;
+  width: 200px; height: 200px;
+  border-radius: 50%;
+  background: rgba(245,158,11,.1);
+  top: -60px; right: -60px;
+}
+.earnings-label { font-size: 12px; color: #A8A29E; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 6px; }
+.earnings-amount { font-family: var(--font-mono); font-size: 36px; font-weight: 700; color: white; line-height: 1; margin-bottom: 4px; }
+.earnings-amount span { color: var(--amber); }
+.earnings-sub { font-size: 13px; color: #A8A29E; margin-bottom: 16px; }
+.earnings-row { display: flex; gap: 12px; }
+.earnings-mini { flex: 1; background: rgba(255,255,255,.07); border-radius: var(--r-sm); padding: 10px 12px; }
+.earnings-mini-label { font-size: 11px; color: #A8A29E; margin-bottom: 3px; }
+.earnings-mini-val { font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: white; }
+.earnings-mini-val.green { color: var(--emerald); }
+
+.section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding: 0 24px; }
+.section-title { font-size: 16px; font-weight: 700; color: var(--ink); }
+.section-link { font-size: 13px; color: var(--amber-deep); font-weight: 500; cursor: pointer; border: none; background: none; font-family: var(--font-ui); }
+
+.task-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 14px 16px;
+  margin: 0 24px 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: transform .1s;
+}
+.task-card:active { transform: scale(0.99); }
+.task-icon { width: 42px; height: 42px; border-radius: var(--r-md); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.task-info { flex: 1; min-width: 0; }
+.task-name { font-weight: 600; font-size: 14px; color: var(--ink); margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.task-meta { font-size: 12px; color: var(--muted); display: flex; gap: 8px; }
+.task-earn { font-family: var(--font-mono); font-weight: 700; font-size: 14px; color: var(--emerald-deep); white-space: nowrap; }
+
+.level-card {
+  margin: 0 24px 20px;
+  background: linear-gradient(135deg, #FEF3C7, #FDE68A);
+  border-radius: var(--r-xl);
+  padding: 16px;
+  border: 1px solid #FCD34D;
+}
+.level-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.level-badge { font-family: var(--font-serif); font-size: 20px; color: var(--amber-deep); }
+.level-xp { font-family: var(--font-mono); font-size: 12px; color: #92400E; }
+.level-bar-bg { height: 6px; background: rgba(146,64,14,.15); border-radius: var(--r-full); overflow: hidden; }
+.level-bar { height: 100%; background: var(--amber); border-radius: var(--r-full); width: 68%; }
+.level-label { font-size: 11px; color: #92400E; margin-top: 4px; display: flex; justify-content: space-between; }
+
+/* ── EARN/WALLET SCREEN ── */
+.wallet-hero {
+  background: var(--ink);
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.wallet-bal-label { font-size: 12px; color: #A8A29E; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
+.wallet-bal { font-family: var(--font-mono); font-size: 44px; font-weight: 700; color: white; }
+.wallet-bal span { color: var(--emerald); }
+.wallet-pending { font-size: 13px; color: #A8A29E; margin-top: 4px; }
+
+.withdraw-tabs { display: flex; gap: 0; margin: 0 24px 20px; border: 1.5px solid var(--border); border-radius: var(--r-md); padding: 3px; }
+.withdraw-tab { flex: 1; padding: 8px; text-align: center; font-size: 13px; font-weight: 600; cursor: pointer; border-radius: var(--r-sm); transition: all .15s; color: var(--muted); }
+.withdraw-tab.active { background: var(--ink); color: white; }
+
+.method-card {
+  margin: 0 24px 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  transition: border-color .15s;
+}
+.method-card:active, .method-card.selected { border-color: var(--amber); }
+.method-icon { width: 44px; height: 44px; border-radius: var(--r-md); display: flex; align-items: center; justify-content: center; font-size: 22px; }
+.method-info { flex: 1; }
+.method-name { font-weight: 600; font-size: 14px; color: var(--ink); }
+.method-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.method-fee { font-size: 12px; color: var(--emerald-deep); font-weight: 600; margin-left: auto; }
+
+.txn-item { display: flex; align-items: center; gap: 12px; padding: 12px 24px; }
+.txn-icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.txn-info { flex: 1; }
+.txn-title { font-size: 14px; font-weight: 500; color: var(--ink); }
+.txn-date { font-size: 12px; color: var(--muted); }
+.txn-amt { font-family: var(--font-mono); font-size: 14px; font-weight: 700; }
+.txn-amt.credit { color: var(--emerald-deep); }
+.txn-amt.debit { color: var(--red); }
+
+/* ── LEARN SCREEN ── */
+.learn-hero {
+  margin: 0 24px 20px;
+  background: linear-gradient(135deg, var(--ink) 0%, #292524 100%);
+  border-radius: var(--r-xl);
+  padding: 20px;
+  color: white;
+}
+.learn-hero h3 { font-family: var(--font-serif); font-size: 20px; margin-bottom: 6px; }
+.learn-hero p { font-size: 13px; color: #A8A29E; margin-bottom: 14px; }
+.learn-progress-row { display: flex; align-items: center; gap: 10px; }
+.learn-progress-bar { flex: 1; height: 5px; background: rgba(255,255,255,.1); border-radius: var(--r-full); overflow: hidden; }
+.learn-progress-fill { height: 100%; background: var(--amber); border-radius: var(--r-full); width: 30%; }
+.learn-progress-text { font-size: 12px; color: #A8A29E; white-space: nowrap; }
+
+.course-card {
+  margin: 0 24px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform .1s;
+}
+.course-card:active { transform: scale(0.99); }
+.course-thumb { height: 80px; display: flex; align-items: center; justify-content: center; font-size: 40px; }
+.course-body { padding: 12px 14px; }
+.course-title { font-weight: 700; font-size: 14px; color: var(--ink); margin-bottom: 4px; }
+.course-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.course-stars { color: var(--amber); }
+.course-cert { color: var(--emerald-deep); font-weight: 500; }
+
+/* ── LEADERBOARD SCREEN ── */
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: 0; padding: 20px 24px 0; }
+.podium-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.podium-avatar { border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: white; border: 3px solid white; }
+.podium-name { font-size: 11px; font-weight: 600; color: var(--ink); text-align: center; }
+.podium-score { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.podium-block { width: 100%; border-radius: var(--r-sm) var(--r-sm) 0 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; font-size: 18px; }
+.podium-1 .podium-avatar { width: 52px; height: 52px; font-size: 18px; background: #F59E0B; border-color: #FEF3C7; }
+.podium-1 .podium-block { background: #FDE68A; height: 64px; }
+.podium-2 .podium-avatar { width: 44px; height: 44px; font-size: 15px; background: #6B7280; border-color: #F3F4F6; }
+.podium-2 .podium-block { background: #E5E7EB; height: 48px; }
+.podium-3 .podium-avatar { width: 40px; height: 40px; font-size: 14px; background: #B45309; border-color: #FEF3C7; }
+.podium-3 .podium-block { background: #FEE2C8; height: 36px; }
+
+.lb-item { display: flex; align-items: center; gap: 12px; padding: 12px 24px; }
+.lb-rank { font-family: var(--font-mono); font-weight: 700; font-size: 14px; color: var(--muted); width: 24px; text-align: center; }
+.lb-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: white; background: var(--muted); flex-shrink: 0; }
+.lb-info { flex: 1; }
+.lb-name { font-size: 14px; font-weight: 600; color: var(--ink); }
+.lb-level { font-size: 12px; color: var(--muted); }
+.lb-score { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--ink); }
+.lb-item.me { background: var(--amber-light); border-radius: var(--r-md); margin: 0 16px; padding: 12px 16px; }
+
+/* ── MILESTONES ── */
+.milestone-item {
+  margin: 0 24px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.milestone-icon { width: 44px; height: 44px; border-radius: var(--r-md); display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+.milestone-info { flex: 1; }
+.milestone-name { font-weight: 600; font-size: 14px; color: var(--ink); margin-bottom: 2px; }
+.milestone-desc { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.milestone-bar-bg { height: 5px; background: var(--border); border-radius: var(--r-full); overflow: hidden; }
+.milestone-bar { height: 100%; border-radius: var(--r-full); }
+.milestone-badge { margin-left: auto; }
+.milestone-item.done { background: var(--emerald-light); border-color: #6EE7B7; }
+
+/* ── REFERRAL SCREEN ── */
+.referral-hero {
+  background: var(--amber);
+  padding: 24px;
+  text-align: center;
+}
+.referral-hero h2 { font-family: var(--font-serif); font-size: 26px; color: var(--ink); margin-bottom: 6px; }
+.referral-hero p { font-size: 14px; color: var(--amber-deep); }
+
+.referral-code-box {
+  margin: 16px 24px;
+  background: var(--surface);
+  border: 2px dashed var(--amber);
+  border-radius: var(--r-lg);
+  padding: 16px;
+  text-align: center;
+}
+.referral-code { font-family: var(--font-mono); font-size: 28px; font-weight: 700; color: var(--amber-deep); letter-spacing: .12em; margin-bottom: 8px; }
+.referral-copy { font-size: 13px; color: var(--muted); cursor: pointer; }
+
+.referral-tiers { margin: 0 24px 16px; }
+.tier-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  margin-bottom: 8px;
+}
+.tier-level { font-family: var(--font-serif); font-size: 20px; }
+.tier-info { flex: 1; }
+.tier-name { font-weight: 600; font-size: 13px; color: var(--ink); }
+.tier-desc { font-size: 12px; color: var(--muted); }
+.tier-pct { font-family: var(--font-mono); font-weight: 700; font-size: 18px; color: var(--emerald-deep); }
+
+.friend-item { display: flex; align-items: center; gap: 12px; padding: 10px 24px; }
+.friend-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--amber-light); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: var(--amber-deep); }
+.friend-info { flex: 1; }
+.friend-name { font-size: 14px; font-weight: 500; color: var(--ink); }
+.friend-tasks { font-size: 12px; color: var(--muted); }
+.friend-earn { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--emerald-deep); }
+
+/* ── ANNOTATION SCREEN ── */
+.anno-screen { background: #111827; }
+.anno-header {
+  background: #1F2937;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.anno-back { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.1); display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; }
+.anno-task-name { font-size: 13px; font-weight: 600; color: white; flex: 1; }
+.anno-earn { font-family: var(--font-mono); font-size: 13px; color: var(--emerald); font-weight: 700; }
+.anno-image-area {
+  height: 240px;
+  background: #0F172A;
+  position: relative;
+  overflow: hidden;
+  margin: 12px;
+  border-radius: var(--r-lg);
+}
+.anno-image-placeholder { width: 100%; height: 100%; object-fit: cover; }
+.anno-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
+.anno-bbox {
+  position: absolute;
+  border: 2px solid;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.anno-bbox-label {
+  position: absolute;
+  top: -22px;
+  left: -1px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: var(--r-sm) var(--r-sm) var(--r-sm) 0;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+.anno-tools {
+  display: flex;
+  gap: 6px;
+  padding: 0 12px 12px;
+  overflow-x: auto;
+}
+.anno-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 14px;
+  background: #1F2937;
+  border-radius: var(--r-md);
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all .15s;
+}
+.anno-tool.active { border-color: var(--amber); background: #2D2107; }
+.anno-tool-icon { font-size: 18px; }
+.anno-tool-label { font-size: 9px; color: #9CA3AF; font-weight: 500; }
+.anno-tool.active .anno-tool-label { color: var(--amber); }
+
+.anno-labels { padding: 0 12px 12px; }
+.anno-labels-title { font-size: 11px; color: #6B7280; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 8px; }
+.anno-label-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.anno-label-chip {
+  padding: 6px 12px;
+  border-radius: var(--r-full);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: all .15s;
+}
+.anno-label-chip.active { filter: brightness(1.15); }
+
+.anno-footer {
+  display: flex;
+  gap: 8px;
+  padding: 0 12px 20px;
+}
+.anno-btn {
+  flex: 1;
+  padding: 12px;
+  border-radius: var(--r-md);
+  border: none;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.anno-btn-skip { background: #1F2937; color: #9CA3AF; }
+.anno-btn-submit { background: var(--emerald); color: white; }
+
+/* ── PROFILE SCREEN ── */
+.profile-header {
+  padding: 24px;
+  text-align: center;
+  background: linear-gradient(180deg, var(--amber-light) 0%, var(--bg) 100%);
+}
+.profile-avatar-big {
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  background: var(--amber);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px; font-weight: 700;
+  margin: 0 auto 12px;
+  border: 3px solid white;
+  color: var(--ink);
+}
+.profile-name { font-family: var(--font-serif); font-size: 24px; color: var(--ink); }
+.profile-handle { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.profile-badges { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+
+.profile-stats { display: flex; gap: 0; margin: 0 24px 20px; border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; }
+.profile-stat { flex: 1; padding: 14px; text-align: center; border-right: 1px solid var(--border); background: var(--surface); }
+.profile-stat:last-child { border-right: none; }
+.profile-stat-val { font-family: var(--font-mono); font-size: 18px; font-weight: 700; color: var(--ink); }
+.profile-stat-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+.settings-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  background: var(--surface);
+}
+.settings-icon { width: 36px; height: 36px; border-radius: var(--r-sm); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.settings-label { flex: 1; font-size: 15px; color: var(--ink); }
+.settings-arrow { color: var(--muted); font-size: 18px; }
+</style>
+</head>
+<body>
+
+<div class="phone" id="phone">
+
+<!-- ─────────────────────────────────────────── -->
+<!-- SPLASH SCREEN                               -->
+<!-- ─────────────────────────────────────────── -->
+<div class="screen active" id="screen-splash">
+  <div style="text-align:center;">
+    <div class="splash-logo"><span>annotate</span>.fun</div>
+    <div class="splash-tagline">Annotate the future.<br>Earn your livelihood.</div>
+    <div class="splash-loader"><div class="splash-loader-bar"></div></div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────── -->
+<!-- ONBOARD 1 — PHONE                           -->
+<!-- ─────────────────────────────────────────── -->
+<div class="screen" id="screen-ob1">
+  <div style="background:var(--ink);height:44px;display:flex;align-items:center;padding:0 24px;justify-content:space-between;">
+    <span style="color:white;font-family:var(--font-mono);font-size:12px;font-weight:600;">9:41</span>
+    <span style="color:white;font-size:11px;">●●●</span>
+  </div>
+  <div class="onboard-header">
+    <div class="onboard-progress">
+      <div class="progress-dot done"></div>
+      <div class="progress-dot"></div>
+      <div class="progress-dot"></div>
+      <div class="progress-dot"></div>
+      <div class="progress-dot"></div>
+    </div>
+    <button class="skip-btn">Skip</button>
+  </div>
+  <div class="onboard-content">
+    <div class="onboard-icon" style="background:#FEF3C7;">📱</div>
+    <div class="onboard-title">Your phone number</div>
+    <div class="onboard-subtitle">We'll send you a one-time code to verify your account. No spam, ever.</div>
+
+    <div class="input-group">
+      <label class="input-label">Mobile Number</label>
+      <div class="input-phone">
+        <div class="input-flag">🇮🇳 +91</div>
+        <input class="input" type="tel" placeholder="98765 43210" style="flex:1;" value="98765 43210">
+      </div>
+    </div>
+
+    <div style="font-size:12px;color:var(--muted);margin-bottom:24px;line-height:1.6;">
+      By continuing, you agree to our <span style="color:var(--amber-deep);font-weight:500;">Terms of Service</span> and <span style="color:var(--amber-deep);font-weight:500;">Privacy Policy</span>.
+    </div>
+
+    <div style="margin-top:auto;">
+      <button class="btn btn-primary" onclick="goTo('screen-ob2')">Send OTP →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────── -->
+<!-- ONBOARD 2 — OTP                             -->
+<!-- ─────────────────────────────────────────── -->
+<div class="screen" id="screen-ob2">
+  <div style="background:var(--bg);height:44px;display:flex;align-items:center;padding:0 24px;justify-content:space-between;">
+    <span style="font-family:var(--font-mono);font-size:12px;font-weight:600;">9:41</span>
+    <span style="font-size:11px;">●●●</span>
+  </div>
+  <div class="onboard-header">
+    <div class="onboard-progress">
+      <div class="progress-dot done"></div>
+      <div class="progress-dot done"></div>
+      <div class="progress-dot"></div>
+      <div class="progress-dot"></div>
+      <div class="progress-dot"></div>
+    </div>
+    <button class="skip-btn" onclick="goTo('screen-ob1')">← Back</button>
+  </div>
+  <div class="onboard-content">
+    <div class="onboard-icon" style="background:#D1FAE5;">✉️</div>
+    <div class="onboard-title">Enter the code</div>
+    <div class="onboard-subtitle">We sent a 6-digit OTP to <strong>+91 98765 43210</strong></div>
+
+    <div class="otp-boxes">
+      <input class="otp-box filled" maxlength="1" value="4">
+      <input class="otp-box filled" maxlength="1" value="2">
+      <input class="otp-box filled" maxlength="1" value="1">
+      <input class="otp-box" maxlength="1" placeholder="·">
+      <input class="otp-box" maxlength="1" placeholder="·">
+      <input class="otp-box" maxlength="1" placeholder="·">
+    </div>
+
+    <div style="text-align:center;font-size:13px;color:var(--muted);margin-bottom:24px;">
+      Didn't get it? <span style="color:var(--amber-deep);font-weight:600;cursor:pointer;">Resend in 28s</span>
+    </div>
+
+    <div style="margin-top:auto;">
+      <button class="btn btn-primary" onclick="goTo('screen-ob3')">Verify & Continue →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────── -->
+<!-- ONBOARD 3 — NAME + SOCIALS                  -->
+<!-- ─────────────────────────────────────────── -->
+<div class="screen" id="screen-ob3">
+  <div style="background:var(--bg);height:44px;display:flex;align-items:center;padding:0 24px;">
+    <span style="font-family:var(--font-mono);font-size:12px;font-weight:600;">9:41</span>
+  </div>
+  <div class="onboard-header">
+    <div class="onboard-progress">
+      <div class="progress-dot done"></div>
+      <div class="progress-dot done"></div>
+      <div class="progress-dot done"></div>
+      <div class="progress-dot"></div>
+      <div class="progress-dot"></div>
+    </div>
+    <button class="skip-btn">Skip</button>
+  </div>
+  <div class="onboard-content">
+    <div class="onboard-icon" style="background:#EDE9FE;">👤</div>
+    <div class="onboard-title">Tell us about yourself</div>
+    <div class="onboard-subtitle">Your profile helps us match you with better-paying tasks and earns you trust badges.</div>
+
+    <div class="input-group">
+      <label class="input-label">Full Name</label>
+      <input class="input" type="text" placeholder="Priya Sharma" value="Priya Sharma">
+    </div>
+    <div class="input-group">
+      <label class="input-label">LinkedIn Profile <span style="color:var(--muted)">(optional)</span></label>
+      <input class="input" type="url" placeholder="linkedin.com/in/priyasharma" value="linkedin.com/in/priyasharma">
+    </div>
+    <div class="input-group">
+      <label class="input-label">Email <span style="color:var(--muted)">(for payouts)</span></label>
+      <input class="input" type="email" placeholder="priya@example.com" value="priya@example.com">
+    </div>
+
+    <div style="margin-top:auto;">
+      <button class="btn btn-primary" onclick="goTo('screen-ob4')">Continue →</button>
+      <button class="btn btn-ghost" onclick="goTo('screen-ob4')" style="margin-top:8px;">I'll fill this later</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────── -->
+<!-- ONBOARD 4 — INTERESTS                       -->
+<!-- ─────────────────────────────────────────── -->
+<div class="screen" id="screen-ob4">
+  <div style="background:var(--bg);height:44px;display:flex;align-items:center;padding:0 24px;">
+    <span style="font-family:var(--font-mono);font-size:12px;font-weight:600;">9:41</span>
+  </div>
+  <div class="onboard-header">
+    <div class="onboard-progress">
+      <div class="progress-dot done"></div>
+      <div class="progress-dot done"></div>
+      <div class="progress-dot done"></div>
+      <div class="progress-dot done"></div>
+      <div class="progress-dot"></div>
+    </div>
+    <button class="skip-btn">Skip</button>
+  </div>
+  <div class="onboard-content">
+    <div class="onboard-icon" style="background:#FEF3C7;">🎯</div>
+    <div class="onboard-title">What are you good at?</div>
+    <div class="onboard-subtitle">Pick 3 or more. We'll match you with tasks that pay more because you're skilled.</div>
+
+    <div class="chip-grid">
+      <div class="chip selected" onclick="this.classList.toggle('selected')">🖼️ Image labeling</div>
+      <div class="chip selected" onclick="this.classList.toggle('selected')">💬 Text annotation</div>
+      <div class="chip" onclick="this.classList.toggle('selected')">🎵 Audio transcription</div>
+      <div class="chip selected" onclick="this.classList.toggle('selected')">🎬 Video tagging</div>
+      <div class="chip" onclick="this.classList.toggle('selected')">🌐 Translation</div>
+      <div class="chip" onclick="this.classList.toggle('selected')">🔍 Data review</div>
+      <div class="chip" onclick="this.classList.toggle('selected')">📍 Map annotation</div>
+      <div class="chip" onclick="this.classList.toggle('selected')">🧠 Sentiment analysis</div>
+      <div class="chip" onclick="this.classList.toggle('selected')">💊 Medical imaging</div>
+      <div class="chip" onclick="this.classList.toggle('selected')">🚗 Autonomous driving</div>
+    </div>
+
+    <div style="margin-top:auto;">
+      <button class="btn btn-primary" onclick="goTo('screen-ob5')">Continue (3 selected) →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────── -->
+<!-- ONBOARD 5 — LANGUAGE                        -->
+<!-- ─────────────────────────────────────────── -->
+<div class="screen" id="screen-ob5">
+  <div style="background:var(--bg);height:44px;display:flex;align-items:center;padding:0 24px;">
+    <span style="font-family:var(--font-mono);font-size:12px;font-weight:600;">9:41</span>
+  </div>
+  <div class="onboard-header">
+    <div class="onboard-progress">
+      <div class="progress-dot done"></div>
+      <div class="progress-dot done"></div>
+      <div class="progress-dot done"></div>
+      <div class="progress-dot done"></div>
+      <div class="progress-dot done"></div>
+    </div>
+    <div></div>
+  </div>
+  <div class="onboard-content">
+    <div class="onboard-icon" style="background:#DBEAFE;">🗣️</div>
+    <div class="onboard-title">Choose your language</div>
+    <div class="onboard-subtitle">The app works in all three — switch anytime from your profile.</div>
+
+    <div onclick="selectLang(this)" class="lang-option selected">
+      <div class="lang-flag">🇬🇧</div>
+      <div>
+        <div class="lang-name">English</div>
+        <div class="lang-native">Clean, global default</div>
+      </div>
+      <div class="lang-check">✓</div>
+    </div>
+    <div onclick="selectLang(this)" class="lang-option">
+      <div class="lang-flag">🇮🇳</div>
+      <div>
+        <div class="lang-name">हिन्दी</div>
+        <div class="lang-native">Shudh Hindi — पूर्णतः हिन्दी में</div>
+      </div>
+      <div class="lang-check"></div>
+    </div>
+    <div onclick="selectLang(this)" class="lang-option">
+      <div class="lang-flag">✨</div>
+      <div>
+        <div class="lang-name">Hinglish</div>
+        <div class="lang-native">Thoda Hindi, thoda English — most popular</div>
+      </div>
+      <div class="lang-check"></div>
+    </div>
+
+    <div style="margin-top:auto;">
+      <button class="btn btn-amber" onclick="goToMain('screen-home')">Let's go! 🚀</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────── -->
+<!-- HOME SCREEN                                 -->
+<!-- ─────────────────────────────────────────── -->
+<div class="screen" id="screen-home" style="padding-bottom:80px;">
+  <div style="background:var(--bg);height:44px;display:flex;align-items:center;padding:0 24px;justify-content:space-between;flex-shrink:0;">
+    <span style="font-family:var(--font-mono);font-size:12px;font-weight:600;">9:41</span>
+    <span style="font-size:11px;">●●●</span>
+  </div>
+  <div class="home-header">
+    <div>
+      <div class="greeting-line">Good morning ☀️</div>
+      <div class="greeting-name">Priya</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div style="padding:6px 12px;background:var(--amber-light);border-radius:var(--r-full);font-size:12px;font-weight:600;color:var(--amber-deep);cursor:pointer;" onclick="goToMain('screen-referral')">🎁 Refer</div>
+      <div class="avatar" onclick="goToMain('screen-profile')">P<div class="notif-dot"></div></div>
+    </div>
+  </div>
+
+  <!-- Earnings card -->
+  <div class="earnings-card">
+    <div class="earnings-label">Today's Earnings</div>
+    <div class="earnings-amount">₹<span id="home-earn">842</span></div>
+    <div class="earnings-sub">+₹312 from referrals today</div>
+    <div class="earnings-row">
+      <div class="earnings-mini">
+        <div class="earnings-mini-label">This Month</div>
+        <div class="earnings-mini-val">₹14,280</div>
+      </div>
+      <div class="earnings-mini">
+        <div class="earnings-mini-label">Tasks Done</div>
+        <div class="earnings-mini-val green">347</div>
+      </div>
+      <div class="earnings-mini">
+        <div class="earnings-mini-label">Accuracy</div>
+        <div class="earnings-mini-val green">96.4%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level -->
+  <div class="level-card" onclick="goToMain('screen-leaderboard')">
+    <div class="level-row">
+      <div>
+        <div class="level-badge">🥇 Gold Annotator</div>
+        <div style="font-size:12px;color:#92400E;margin-top:2px;">2,480 / 3,600 XP to Platinum</div>
+      </div>
+      <div class="badge badge-amber">Rank #23</div>
+    </div>
+    <div class="level-bar-bg"><div class="level-bar"></div></div>
+    <div class="level-label"><span>0 XP</span><span>3,600 XP</span></div>
+  </div>
+
+  <!-- Tasks -->
+  <div class="section-header">
+    <div class="section-title">Available Tasks</div>
+    <button class="section-link" onclick="goToMain('screen-annotate')">See all →</button>
+  </div>
+
+  <div class="task-card" onclick="goToMain('screen-annotate')">
+    <div class="task-icon" style="background:#EDE9FE;">🖼️</div>
+    <div class="task-info">
+      <div class="task-name">Street scene labeling — Batch #4421</div>
+      <div class="task-meta"><span>23 images</span><span>•</span><span>Geolocation</span><span>•</span><span>~8 min</span></div>
+    </div>
+    <div class="task-earn">₹48</div>
+  </div>
+
+  <div class="task-card">
+    <div class="task-icon" style="background:#D1FAE5;">💬</div>
+    <div class="task-info">
+      <div class="task-name">Hindi sentiment classification</div>
+      <div class="task-meta"><span>50 sentences</span><span>•</span><span>NLP</span><span>•</span><span>~5 min</span></div>
+    </div>
+    <div class="task-earn">₹32</div>
+  </div>
+
+  <div class="task-card">
+    <div class="task-icon" style="background:#FEF3C7;">🎵</div>
+    <div class="task-info">
+      <div class="task-name">Audio transcription — Medical</div>
+      <div class="task-meta"><span>12 clips</span><span>•</span><span>Healthcare</span><span>•</span><span>~15 min</span></div>
+    </div>
+    <div class="task-earn">₹95</div>
+  </div>
+
+  <div class="task-card">
+    <div class="task-icon" style="background:#DBEAFE;">🎬</div>
+    <div class="task-info">
+      <div class="task-name">Vehicle detection — Dashcam</div>
+      <div class="task-meta"><span>8 clips</span><span>•</span><span>Automotive</span><span>•</span><span>~20 min</span></div>
+    </div>
+    <div class="task-earn">₹120</div>
+  </div>
+
+  <!-- Streak -->
+  <div class="section-header" style="margin-top:8px;">
+    <div class="section-title">🔥 14-Day Streak</div>
+    <button class="section-link" onclick="goToMain('screen-milestones')">Milestones →</button>
+  </div>
+  <div style="margin:0 24px 24px;display:flex;gap:6px;">
+    <!-- 14 streak dots -->
+    <script>
+      document.currentScript.outerHTML = Array.from({length:14},(_,i)=>`<div style="flex:1;height:28px;border-radius:4px;background:${i<14?'var(--amber)':'var(--border)'};opacity:${i===13?1:0.6+i*0.03};display:flex;align-items:center;justify-content:center;font-size:9px;color:${i<14?'var(--ink)':'var(--muted)'};">${['S','M','T','W','T','F','S','S','M','T','W','T','F','S'][i]}</div>`).join('');
+    </script>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────── -->
+<!-- EARN / WALLET                               -->
+<!-- ─────────────────────────────────────────── -->
+<div class="screen" id="screen-earn" style="padding-bottom:80px;">
+  <div style="background:var(--ink);height:44px;display:flex;align-items:center;padding:0 24px;justify-content:space-between;flex-shrink:0;">
+    <span style="font-family:var(--font-mono);font-size:12px;font-weight:600;color:white;">9:41</span>
+    <span style="font-size:11px;color:white;">●●●</span>
+  </div>
+  <div class="wallet-hero">
+    <div class="wallet-bal-label">Available Balance</div>
+    <div class="wallet-bal">₹<span style="color:var(--emerald);">14,280</span></div>
+    <div class="wallet-pending">+ ₹3,420 pending clearance (48h)</div>
+    <div style="display:flex;gap:10px;margin-top:16px;">
+      <button class="btn btn-amber" style="flex:1;padding:12px;" onclick="alert('Withdrawal flow — crypto/fiat')">Withdraw</button>
+      <button class="btn btn-outline" style="flex:1;padding:12px;color:white;border-color:rgba(255,255,255,.2);">History</button>
+    </div>
+  </div>
+
+  <div class="section-header" style="margin-top:4px;">
+    <div class="section-title">Withdraw via</div>
+  </div>
+
+  <div class="withdraw-tabs">
+    <div class="withdraw-tab active" onclick="switchTab(this,'fiat')">🏦 Bank / UPI</div>
+    <div class="withdraw-tab" onclick="switchTab(this,'crypto')">₿ Crypto</div>
+  </div>
+
+  <!-- Fiat methods -->
+  <div id="methods-fiat">
+    <div class="method-card selected">
+      <div class="method-icon" style="background:#DBEAFE;">🏦</div>
+      <div class="method-info">
+        <div class="method-name">Bank Transfer (IMPS)</div>
+        <div class="method-desc">Instant • HDFC ••••4521</div>
+      </div>
+      <div class="method-fee">Free</div>
+    </div>
+    <div class="method-card">
+      <div class="method-icon" style="background:#F0FDF4;">📱</div>
+      <div class="method-info">
+        <div class="method-name">UPI</div>
+        <div class="method-desc">Instant • priya@okicici</div>
+      </div>
+      <div class="method-fee">Free</div>
+    </div>
+    <div class="method-card">
+      <div class="method-icon" style="background:#FEF3C7;">💳</div>
+      <div class="method-info">
+        <div class="method-name">Paytm / PhonePe</div>
+        <div class="method-desc">Instant transfer</div>
+      </div>
+      <div class="method-fee">Free</div>
+    </div>
+    <div style="margin:12px 24px;padding:12px;background:var(--amber-light);border-radius:var(--r-md);font-size:12px;color:var(--amber-deep);">
+      💡 Minimum withdrawal: ₹100 &nbsp;•&nbsp; Processes within 2 hours
+    </div>
+  </div>
+
+  <!-- Crypto methods -->
+  <div id="methods-crypto" style="display:none;">
+    <div class="method-card selected">
+      <div class="method-icon" style="background:#FEF3C7;">₿</div>
+      <div class="method-info">
+        <div class="method-name">Bitcoin (BTC)</div>
+        <div class="method-desc">Mainnet • bc1q...4xh2</div>
+      </div>
+      <div class="method-fee">~₹80 fee</div>
+    </div>
+    <div class="method-card">
+      <div class="method-icon" style="background:#EDE9FE;">⬡</div>
+      <div class="method-info">
+        <div class="method-name">USDT (Polygon)</div>
+        <div class="method-desc">Fast &amp; cheap • 0x3a...f2e1</div>
+      </div>
+      <div class="method-fee">~₹2 fee</div>
+    </div>
+    <div class="method-card">
+      <div class="method-icon" style="background:#F0FDF4;">◎</div>
+      <div class="method-info">
+        <div class="method-name">Solana (SOL)</div>
+        <div class="method-desc">Sub-cent fees</div>
+      </div>
+      <div class="method-fee">~₹0.5 fee</div>
+    </div>
+    <div style="margin:12px 24px;padding:12px;background:var(--emerald-light);border-radius:var(--r-md);font-size:12px;color:var(--emerald-deep);">
+      🔐 Crypto payouts are non-reversible. Double-check your wallet address.
+    </div>
+  </div>
+
+  <div class="section-header" style="margin-top:8px;">
+    <div class="section-title">Recent Transactions</div>
+  </div>
+
+  <div class="txn-item">
+    <div class="txn-icon" style="background:var(--emerald-light);">✅</div>
+    <div class="txn-info">
+      <div class="txn-title">Task earnings — Batch #4418</div>
+      <div class="txn-date">Today, 11:24 AM</div>
+    </div>
+    <div class="txn-amt credit">+₹48</div>
+  </div>
+  <div class="txn-item">
+    <div class="txn-icon" style="background:var(--amber-light);">👥</div>
+    <div class="txn-info">
+      <div class="txn-title">Referral bonus — Amit K.</div>
+      <div class="txn-date">Today, 10:05 AM</div>
+    </div>
+    <div class="txn-amt credit">+₹156</div>
+  </div>
+  <div class="txn-item">
+    <div class="txn-icon" style="background:#FEE2E2;">⬇️</div>
+    <div class="txn-info">
+      <div class="txn-title">Withdrawal — UPI</div>
+      <div class="txn-date">Yesterday, 6:30 PM</div>
+    </div>
+    <div class="txn-amt debit">−₹5,000</div>
+  </div>
+  <div class="txn-item">
+    <div class="txn-icon" style="background:var(--emerald-light);">✅</div>
+    <div class="txn-info">
+      <div class="txn-title">Task earnings — Batch #4407</div>
+      <div class="txn-date">Yesterday, 3:15 PM</div>
+    </div>
+    <div class="txn-amt credit">+₹320</div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────── -->
+<!-- LEARN SCREEN                                -->
+<!-- ─────────────────────────────────────────── -->
+<div class="screen" id="screen-learn" style="padding-bottom:80px;">
+  <div style="background:var(--bg);height:44px;display:flex;align-items:center;padding:0 24px;justify-content:space-between;flex-shrink:0;">
+    <span style="font-family:var(--font-mono);font-size:12px;font-weight:600;">9:41</span>
+    <span style="font-size:11px;">●●●</span>
+  </div>
+  <div style="padding:16px 24px 8px;font-family:var(--font-serif);font-size:26px;color:var(--ink);">Upskill & Earn <span style="font-style:italic;color:var(--amber-deep);">More</span></div>
+  <div style="padding:0 24px 16px;font-size:14px;color:var(--muted);">Better skills → harder tasks → higher pay.</div>
+
+  <div class="learn-hero">
+    <h3>Your Learning Path</h3>
+    <p>Continue: Medical Image Annotation</p>
+    <div class="learn-progress-row">
+      <div class="learn-progress-bar"><div class="learn-progress-fill"></div></div>
+      <div class="learn-progress-text">3/10 lessons</div>
+    </div>
+  </div>
+
+  <div class="section-header">
+    <div class="section-title">Featured Courses</div>
+    <button class="section-link">All →</button>
+  </div>
+
+  <div class="course-card">
+    <div class="course-thumb" style="background:linear-gradient(135deg,#FEF3C7,#FDE68A);">🚗</div>
+    <div class="course-body">
+      <div class="course-title">Autonomous Driving Data Annotation</div>
+      <div class="course-meta">
+        <span class="course-stars">★★★★★</span>
+        <span>4.9</span>
+        <span>•</span>
+        <span>12 lessons</span>
+        <span>•</span>
+        <span class="course-cert">🎓 Certificate</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="course-card">
+    <div class="course-thumb" style="background:linear-gradient(135deg,#D1FAE5,#A7F3D0);">🩺</div>
+    <div class="course-body">
+      <div class="course-title">Medical Image Annotation Basics</div>
+      <div class="course-meta">
+        <span class="course-stars">★★★★★</span>
+        <span>4.8</span>
+        <span>•</span>
+        <span>10 lessons</span>
+        <span>•</span>
+        <span class="course-cert">🎓 Certificate</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="course-card">
+    <div class="course-thumb" style="background:linear-gradient(135deg,#DBEAFE,#BFDBFE);">💬</div>
+    <div class="course-body">
+      <div class="course-title">NLP Text Classification Masterclass</div>
+      <div class="course-meta">
+        <span class="course-stars">★★★★☆</span>
+        <span>4.6</span>
+        <span>•</span>
+        <span>8 lessons</span>
+        <span>•</span>
+        <span class="course-cert">🎓 Certificate</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="course-card">
+    <div class="course-thumb" style="background:linear-gradient(135deg,#EDE9FE,#DDD6FE);">🗺️</div>
+    <div class="course-body">
+      <div class="course-title">Geospatial & Map Annotation</div>
+      <div class="course-meta">
+        <span class="course-stars">★★★★☆</span>
+        <span>4.7</span>
+        <span>•</span>
+        <span>6 lessons</span>
+        <span>•</span>
+        <span class="course-cert">🎓 Certificate</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────── -->
+<!-- LEADERBOARD + MILESTONES                    -->
+<!-- ─────────────────────────────────────────── -->
+<div class="screen" id="screen-leaderboard" style="padding-bottom:80px;">
+  <div style="background:var(--bg);height:44px;display:flex;align-items:center;padding:0 24px;justify-content:space-between;flex-shrink:0;">
+    <span style="font-family:var(--font-mono);font-size:12px;font-weight:600;">9:41</span>
+    <span style="font-size:11px;">●●●</span>
+  </div>
+
+  <!-- Tab switcher -->
+  <div style="display:flex;gap:0;margin:12px 24px;border:1.5px solid var(--border);border-radius:var(--r-md);padding:3px;">
+    <div id="lb-tab" class="withdraw-tab active" onclick="switchLbTab('lb')">🏆 Leaderboard</div>
+    <div id="ms-tab" class="withdraw-tab" onclick="switchLbTab('ms')">🎯 Milestones</div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div id="lb-content">
+    <div style="padding:8px 24px 4px;display:flex;gap:8px;overflow-x:auto;">
+      <div class="badge badge-amber" style="cursor:pointer;">🌍 Global</div>
+      <div class="badge" style="background:var(--border);color:var(--muted);cursor:pointer;">📍 India</div>
+      <div class="badge" style="background:var(--border);color:var(--muted);cursor:pointer;">👥 Friends</div>
+    </div>
+
+    <!-- Podium -->
+    <div class="podium">
+      <div class="podium-item podium-2">
+        <div class="podium-avatar">RK</div>
+        <div class="podium-name">Rahul K.</div>
+        <div class="podium-score">3,280 XP</div>
+        <div class="podium-block">🥈</div>
+      </div>
+      <div class="podium-item podium-1">
+        <div class="podium-avatar">AS</div>
+        <div class="podium-name">Ananya S.</div>
+        <div class="podium-score">4,120 XP</div>
+        <div class="podium-block">🥇</div>
+      </div>
+      <div class="podium-item podium-3">
+        <div class="podium-avatar">MK</div>
+        <div class="podium-name">Mohit K.</div>
+        <div class="podium-score">2,940 XP</div>
+        <div class="podium-block">🥉</div>
+      </div>
+    </div>
+
+    <!-- List -->
+    <div style="height:12px;"></div>
+    <div class="lb-item"><div class="lb-rank">4</div><div class="lb-avatar" style="background:#6366F1;">VR</div><div class="lb-info"><div class="lb-name">Vikram R.</div><div class="lb-level">💎 Platinum</div></div><div class="lb-score">2,810</div></div>
+    <div class="lb-item"><div class="lb-rank">5</div><div class="lb-avatar" style="background:#EC4899;">PS</div><div class="lb-info"><div class="lb-name">Pooja S.</div><div class="lb-level">🥇 Gold</div></div><div class="lb-score">2,790</div></div>
+
+    <div style="height:12px;border-top:1px dashed var(--border);margin:0 24px;"></div>
+
+    <div class="lb-item me"><div class="lb-rank" style="color:var(--amber-deep);">23</div><div class="lb-avatar" style="background:var(--amber);">P</div><div class="lb-info"><div class="lb-name">Priya S. <span style="color:var(--amber-deep);font-size:11px;">(You)</span></div><div class="lb-level">🥇 Gold</div></div><div class="lb-score" style="color:var(--amber-deep);">2,480</div></div>
+
+    <div style="height:12px;border-bottom:1px dashed var(--border);margin:0 24px;"></div>
+
+    <div class="lb-item"><div class="lb-rank">24</div><div class="lb-avatar" style="background:#14B8A6;">NK</div><div class="lb-info"><div class="lb-name">Neha K.</div><div class="lb-level">🥇 Gold</div></div><div class="lb-score">2,465</div></div>
+    <div class="lb-item"><div class="lb-rank">25</div><div class="lb-avatar" style="background:#F97316;">AT</div><div class="lb-info"><div class="lb-name">Arjun T.</div><div class="lb-level">🥈 Silver</div></div><div class="lb-score">2,440</div></div>
+  </div>
+
+  <!-- MILESTONES -->
+  <div id="ms-content" style="display:none;">
+    <div style="padding:8px 24px 16px;font-size:14px;color:var(--muted);">Complete milestones to unlock bonus earnings and higher referral limits.</div>
+
+    <div class="milestone-item done">
+      <div class="milestone-icon" style="background:var(--emerald-light);">🏁</div>
+      <div class="milestone-info">
+        <div class="milestone-name">First Annotation</div>
+        <div class="milestone-desc">Complete your very first task</div>
+        <div class="milestone-bar-bg"><div class="milestone-bar" style="width:100%;background:var(--emerald);"></div></div>
+      </div>
+      <div class="milestone-badge"><div class="badge badge-emerald">Done ✓</div></div>
+    </div>
+
+    <div class="milestone-item done">
+      <div class="milestone-icon" style="background:var(--amber-light);">🔥</div>
+      <div class="milestone-info">
+        <div class="milestone-name">7-Day Streak</div>
+        <div class="milestone-desc">Annotate for 7 consecutive days</div>
+        <div class="milestone-bar-bg"><div class="milestone-bar" style="width:100%;background:var(--emerald);"></div></div>
+      </div>
+      <div class="milestone-badge"><div class="badge badge-emerald">Done ✓</div></div>
+    </div>
+
+    <div class="milestone-item">
+      <div class="milestone-icon" style="background:#FEF3C7;">💯</div>
+      <div class="milestone-info">
+        <div class="milestone-name">100 Tasks Completed</div>
+        <div class="milestone-desc" style="margin-bottom:6px;">347 / 100 — complete milestone early!</div>
+        <div class="milestone-bar-bg"><div class="milestone-bar" style="width:100%;background:var(--amber);"></div></div>
+        <div style="font-size:11px;color:var(--amber-deep);margin-top:4px;">Unlocks: refer 25 people (currently 10)</div>
+      </div>
+      <div class="milestone-badge"><div class="badge badge-amber">347/100</div></div>
+    </div>
+
+    <div class="milestone-item">
+      <div class="milestone-icon" style="background:#DBEAFE;">⭐</div>
+      <div class="milestone-info">
+        <div class="milestone-name">95% Accuracy</div>
+        <div class="milestone-desc">Maintain accuracy above 95% for 30 days</div>
+        <div class="milestone-bar-bg"><div class="milestone-bar" style="width:96%;background:var(--blue);"></div></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;">Current: 96.4% &nbsp;•&nbsp; 18 days to go</div>
+      </div>
+      <div class="milestone-badge"><div class="badge" style="background:#DBEAFE;color:#1E40AF;">96.4%</div></div>
+    </div>
+
+    <div class="milestone-item">
+      <div class="milestone-icon" style="background:#EDE9FE;">💎</div>
+      <div class="milestone-info">
+        <div class="milestone-name">Reach Platinum Level</div>
+        <div class="milestone-desc">Earn 3,600 XP to unlock Platinum tier</div>
+        <div class="milestone-bar-bg"><div class="milestone-bar" style="width:68%;background:#8B5CF6;"></div></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;">2,480 / 3,600 XP — Unlocks: 12% referral rate</div>
+      </div>
+      <div class="milestone-badge"><div class="badge" style="background:#EDE9FE;color:#6D28D9;">68%</div></div>
+    </div>
+
+    <div class="milestone-item">
+      <div class="milestone-icon" style="background:#FEE2E2;">👥</div>
+      <div class="milestone-info">
+        <div class="milestone-name">Refer 5 Active Workers</div>
+        <div class="milestone-desc">Your referrals must complete 10+ tasks each</div>
+        <div class="milestone-bar-bg"><div class="milestone-bar" style="width:60%;background:var(--red);"></div></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;">3 / 5 active referrals</div>
+      </div>
+      <div class="milestone-badge"><div class="badge" style="background:#FEE2E2;color:#B91C1C;">3/5</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────── -->
+<!-- ANNOTATION SCREEN                           -->
+<!-- ─────────────────────────────────────────── -->
+<div class="screen anno-screen" id="screen-annotate">
+  <div style="background:#111827;height:44px;display:flex;align-items:center;padding:0 16px;justify-content:space-between;flex-shrink:0;">
+    <span style="font-family:var(--font-mono);font-size:12px;font-weight:600;color:white;">9:41</span>
+    <span style="font-size:11px;color:white;">●●●</span>
+  </div>
+
+  <div class="anno-header">
+    <button class="anno-back" onclick="goToMain('screen-home')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M19 12H5m7-7l-7 7 7 7"/></svg>
+    </button>
+    <div>
+      <div class="anno-task-name">Street Scene — Batch #4421</div>
+      <div style="font-size:11px;color:#6B7280;">Image 7 of 23 &nbsp;•&nbsp; BBox tool</div>
+    </div>
+    <div style="text-align:right;">
+      <div class="anno-earn">₹21.00</div>
+      <div style="font-size:10px;color:#6B7280;">earned today</div>
+    </div>
+  </div>
+
+  <!-- Progress bar -->
+  <div style="height:3px;background:#1F2937;margin:0 12px;border-radius:var(--r-full);overflow:hidden;">
+    <div style="height:100%;width:30%;background:var(--amber);border-radius:var(--r-full);"></div>
+  </div>
+
+  <!-- Canvas area -->
+  <div class="anno-image-area">
+    <!-- CSS art scene -->
+    <svg viewBox="0 0 342 216" style="width:100%;height:100%;" id="anno-canvas">
+      <!-- Sky -->
+      <rect width="342" height="216" fill="#87CEEB"/>
+      <!-- Ground -->
+      <rect y="140" width="342" height="76" fill="#4A5568"/>
+      <!-- Road markings -->
+      <rect x="155" y="145" width="32" height="8" fill="white" opacity=".4" rx="1"/>
+      <rect x="155" y="160" width="32" height="8" fill="white" opacity=".4" rx="1"/>
+      <rect x="155" y="175" width="32" height="8" fill="white" opacity=".4" rx="1"/>
+      <!-- Building 1 -->
+      <rect x="20" y="60" width="70" height="90" fill="#D1D5DB"/>
+      <rect x="25" y="65" width="15" height="18" fill="#93C5FD"/>
+      <rect x="45" y="65" width="15" height="18" fill="#93C5FD"/>
+      <rect x="65" y="65" width="15" height="18" fill="#93C5FD"/>
+      <rect x="25" y="90" width="15" height="18" fill="#93C5FD"/>
+      <rect x="45" y="90" width="15" height="18" fill="#93C5FD"/>
+      <rect x="65" y="90" width="15" height="18" fill="#93C5FD"/>
+      <rect x="35" y="120" width="20" height="30" fill="#374151"/>
+      <!-- Building 2 -->
+      <rect x="250" y="50" width="72" height="100" fill="#E5E7EB"/>
+      <rect x="256" y="58" width="14" height="16" fill="#BFDBFE"/>
+      <rect x="276" y="58" width="14" height="16" fill="#BFDBFE"/>
+      <rect x="296" y="58" width="14" height="16" fill="#BFDBFE"/>
+      <rect x="256" y="82" width="14" height="16" fill="#BFDBFE"/>
+      <rect x="276" y="82" width="14" height="16" fill="#BFDBFE"/>
+      <rect x="296" y="82" width="14" height="16" fill="#BFDBFE"/>
+      <rect x="256" y="106" width="14" height="16" fill="#BFDBFE"/>
+      <rect x="276" y="106" width="14" height="16" fill="#BFDBFE"/>
+      <rect x="296" y="106" width="14" height="16" fill="#BFDBFE"/>
+      <rect x="268" y="125" width="22" height="25" fill="#374151"/>
+      <!-- Car 1 (red) -->
+      <rect x="60" y="148" width="60" height="28" fill="#EF4444" rx="4"/>
+      <rect x="68" y="141" width="44" height="16" fill="#EF4444" rx="3"/>
+      <rect x="72" y="143" width="18" height="11" fill="#BFDBFE" opacity=".8"/>
+      <rect x="96" y="143" width="14" height="11" fill="#BFDBFE" opacity=".8"/>
+      <circle cx="74" cy="177" r="7" fill="#1F2937"/>
+      <circle cx="74" cy="177" r="4" fill="#9CA3AF"/>
+      <circle cx="108" cy="177" r="7" fill="#1F2937"/>
+      <circle cx="108" cy="177" r="4" fill="#9CA3AF"/>
+      <!-- Car 2 (white) -->
+      <rect x="200" y="150" width="56" height="26" fill="#F9FAFB" rx="4"/>
+      <rect x="206" y="143" width="42" height="14" fill="#E5E7EB" rx="3"/>
+      <rect x="210" y="145" width="16" height="10" fill="#BFDBFE" opacity=".8"/>
+      <rect x="232" y="145" width="14" height="10" fill="#BFDBFE" opacity=".8"/>
+      <circle cx="214" cy="177" r="7" fill="#1F2937"/>
+      <circle cx="214" cy="177" r="4" fill="#9CA3AF"/>
+      <circle cx="244" cy="177" r="7" fill="#1F2937"/>
+      <circle cx="244" cy="177" r="4" fill="#9CA3AF"/>
+      <!-- Person -->
+      <circle cx="168" cy="120" r="8" fill="#F5CBA7"/>
+      <rect x="162" y="128" width="12" height="18" fill="#3B82F6" rx="2"/>
+      <rect x="156" y="130" width="6" height="12" fill="#F5CBA7" rx="2"/>
+      <rect x="174" y="130" width="6" height="12" fill="#F5CBA7" rx="2"/>
+      <rect x="164" y="145" width="4" height="12" fill="#1F2937"/>
+      <rect x="170" y="145" width="4" height="12" fill="#1F2937"/>
+      <!-- Traffic light -->
+      <rect x="144" y="80" width="10" height="48" fill="#374151" rx="2"/>
+      <rect x="140" y="60" width="18" height="50" fill="#374151" rx="4"/>
+      <circle cx="149" cy="68" r="5" fill="#EF4444"/>
+      <circle cx="149" cy="81" r="5" fill="#F59E0B"/>
+      <circle cx="149" cy="94" r="5" fill="#10B981" opacity=".4"/>
+      <!-- Pre-drawn annotations -->
+      <!-- Car 1 bbox (red) -->
+      <rect x="56" y="138" width="72" height="46" fill="none" stroke="#EF4444" stroke-width="1.5" rx="2"/>
+      <rect x="56" y="131" width="28" height="12" fill="#EF4444" rx="2"/>
+      <text x="59" y="141" font-family="monospace" font-size="7" fill="white" font-weight="bold">Car</text>
+      <!-- Person bbox -->
+      <rect x="156" y="112" width="24" height="48" fill="none" stroke="#3B82F6" stroke-width="1.5" rx="2"/>
+      <rect x="156" y="105" width="32" height="12" fill="#3B82F6" rx="2"/>
+      <text x="159" y="115" font-family="monospace" font-size="7" fill="white" font-weight="bold">Person</text>
+      <!-- Traffic light bbox -->
+      <rect x="137" y="56" width="26" height="76" fill="none" stroke="#10B981" stroke-width="1.5" rx="2"/>
+      <rect x="137" y="49" width="56" height="12" fill="#10B981" rx="2"/>
+      <text x="140" y="59" font-family="monospace" font-size="7" fill="white" font-weight="bold">Traffic Light</text>
+    </svg>
+  </div>
+
+  <!-- Tools -->
+  <div class="anno-tools">
+    <div class="anno-tool active">
+      <div class="anno-tool-icon">⬜</div>
+      <div class="anno-tool-label">BBox</div>
+    </div>
+    <div class="anno-tool">
+      <div class="anno-tool-icon">⬡</div>
+      <div class="anno-tool-label">Polygon</div>
+    </div>
+    <div class="anno-tool">
+      <div class="anno-tool-icon">📍</div>
+      <div class="anno-tool-label">Point</div>
+    </div>
+    <div class="anno-tool">
+      <div class="anno-tool-icon">✋</div>
+      <div class="anno-tool-label">Pan</div>
+    </div>
+    <div class="anno-tool">
+      <div class="anno-tool-icon">↩️</div>
+      <div class="anno-tool-label">Undo</div>
+    </div>
+    <div class="anno-tool">
+      <div class="anno-tool-icon">🔍</div>
+      <div class="anno-tool-label">Zoom</div>
+    </div>
+  </div>
+
+  <!-- Label selector -->
+  <div class="anno-labels">
+    <div class="anno-labels-title">Select Label</div>
+    <div class="anno-label-chips">
+      <div class="anno-label-chip active" style="background:#FEE2E2;color:#EF4444;border-color:#EF4444;">🚗 Car</div>
+      <div class="anno-label-chip" style="background:#1F2937;color:#60A5FA;border-color:#1F2937;">👤 Person</div>
+      <div class="anno-label-chip" style="background:#1F2937;color:#34D399;border-color:#1F2937;">🚦 Traffic Sign</div>
+      <div class="anno-label-chip" style="background:#1F2937;color:#A78BFA;border-color:#1F2937;">🏢 Building</div>
+      <div class="anno-label-chip" style="background:#1F2937;color:#FCD34D;border-color:#1F2937;">🌳 Tree</div>
+    </div>
+  </div>
+
+  <div style="padding:8px 12px;background:#1F2937;border-top:1px solid #374151;display:flex;align-items:center;justify-content:space-between;">
+    <span style="font-size:11px;color:#9CA3AF;">3 annotations &nbsp;•&nbsp; ~₹3 so far</span>
+    <span style="font-size:11px;color:#6B7280;">Zoom: 1.0x</span>
+  </div>
+
+  <div class="anno-footer">
+    <button class="anno-btn anno-btn-skip">Skip Task</button>
+    <button class="anno-btn anno-btn-submit" onclick="showAnnoComplete()">Submit ✓</button>
+  </div>
+
+  <!-- Completion overlay -->
+  <div id="anno-complete" style="display:none;position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.8);z-index:50;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;">
+    <div style="font-size:60px;margin-bottom:16px;animation:bounce .5s ease;">✅</div>
+    <div style="font-family:var(--font-serif);font-size:28px;color:white;margin-bottom:8px;">Task Complete!</div>
+    <div style="font-family:var(--font-mono);font-size:36px;font-weight:700;color:var(--emerald);margin-bottom:8px;">+₹48.00</div>
+    <div style="font-size:14px;color:#9CA3AF;margin-bottom:24px;">Accuracy: 98% &nbsp;•&nbsp; +120 XP</div>
+    <button class="btn btn-amber" onclick="document.getElementById('anno-complete').style.display='none'" style="width:200px;">Next Task →</button>
+    <button class="btn btn-ghost" onclick="goToMain('screen-home')" style="width:200px;color:white;margin-top:8px;">Back to Home</button>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────── -->
+<!-- REFERRAL SCREEN                             -->
+<!-- ─────────────────────────────────────────── -->
+<div class="screen" id="screen-referral" style="padding-bottom:80px;">
+  <div style="background:var(--amber);height:44px;display:flex;align-items:center;padding:0 24px;justify-content:space-between;flex-shrink:0;">
+    <span style="font-family:var(--font-mono);font-size:12px;font-weight:600;">9:41</span>
+    <span style="font-size:11px;">●●●</span>
+  </div>
+
+  <div class="referral-hero">
+    <h2>Refer & Earn</h2>
+    <p>Earn a percentage of every rupee your referrals make — forever.</p>
+  </div>
+
+  <!-- Your code -->
+  <div class="referral-code-box">
+    <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">YOUR REFERRAL CODE</div>
+    <div class="referral-code">PRIYA-2891</div>
+    <div style="display:flex;gap:8px;justify-content:center;">
+      <button class="btn btn-primary" style="width:auto;padding:8px 16px;font-size:13px;">📋 Copy Link</button>
+      <button class="btn btn-outline" style="width:auto;padding:8px 16px;font-size:13px;">📤 Share</button>
+    </div>
+  </div>
+
+  <!-- Tiers -->
+  <div style="padding:0 24px;margin-bottom:8px;">
+    <div style="font-size:14px;font-weight:700;color:var(--ink);margin-bottom:12px;">Referral rates by level</div>
+    <div class="referral-tiers">
+      <div class="tier-item">
+        <div class="tier-level">🥉</div>
+        <div class="tier-info">
+          <div class="tier-name">Bronze (0–499 XP)</div>
+          <div class="tier-desc">Refer up to 5 people</div>
+        </div>
+        <div class="tier-pct">5%</div>
+      </div>
+      <div class="tier-item">
+        <div class="tier-level">🥈</div>
+        <div class="tier-info">
+          <div class="tier-name">Silver (500–1,499 XP)</div>
+          <div class="tier-desc">Refer up to 10 people</div>
+        </div>
+        <div class="tier-pct">7%</div>
+      </div>
+      <div class="tier-item" style="border-color:var(--amber);background:var(--amber-light);">
+        <div class="tier-level">🥇</div>
+        <div class="tier-info">
+          <div class="tier-name">Gold (1,500–3,599 XP) <span style="color:var(--amber-deep);font-size:11px;">← You</span></div>
+          <div class="tier-desc">Refer up to 25 people</div>
+        </div>
+        <div class="tier-pct">10%</div>
+      </div>
+      <div class="tier-item">
+        <div class="tier-level">💎</div>
+        <div class="tier-info">
+          <div class="tier-name">Platinum (3,600+ XP)</div>
+          <div class="tier-desc">Refer up to 100 people</div>
+        </div>
+        <div class="tier-pct">12%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Your referrals -->
+  <div class="section-header">
+    <div class="section-title">Your Referrals (3 active)</div>
+    <div style="font-family:var(--font-mono);font-size:14px;font-weight:700;color:var(--emerald-deep);">+₹312 today</div>
+  </div>
+
+  <div class="friend-item">
+    <div class="friend-avatar">AK</div>
+    <div class="friend-info">
+      <div class="friend-name">Amit Kumar</div>
+      <div class="friend-tasks">156 tasks &nbsp;•&nbsp; joined 3 weeks ago</div>
+    </div>
+    <div class="friend-earn">+₹156/day</div>
+  </div>
+  <div class="friend-item">
+    <div class="friend-avatar" style="background:var(--emerald-light);color:var(--emerald-deep);">SR</div>
+    <div class="friend-info">
+      <div class="friend-name">Sunita R.</div>
+      <div class="friend-tasks">88 tasks &nbsp;•&nbsp; joined 2 weeks ago</div>
+    </div>
+    <div class="friend-earn">+₹88/day</div>
+  </div>
+  <div class="friend-item">
+    <div class="friend-avatar" style="background:#DBEAFE;color:#1E40AF;">DJ</div>
+    <div class="friend-info">
+      <div class="friend-name">Deepak J.</div>
+      <div class="friend-tasks">42 tasks &nbsp;•&nbsp; joined 1 week ago</div>
+    </div>
+    <div class="friend-earn">+₹68/day</div>
+  </div>
+
+  <div style="margin:8px 24px;padding:12px;background:var(--amber-light);border-radius:var(--r-md);font-size:12px;color:var(--amber-deep);line-height:1.6;">
+    🎁 <strong>Bonus:</strong> Earn ₹200 flat when your referral completes their first 10 tasks. Plus your 10% of everything they earn after.
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────── -->
+<!-- PROFILE SCREEN                              -->
+<!-- ─────────────────────────────────────────── -->
+<div class="screen" id="screen-profile" style="padding-bottom:80px;">
+  <div style="background:var(--amber-light);height:44px;display:flex;align-items:center;padding:0 24px;justify-content:space-between;flex-shrink:0;">
+    <span style="font-family:var(--font-mono);font-size:12px;font-weight:600;">9:41</span>
+    <span style="font-size:11px;">●●●</span>
+  </div>
+
+  <div class="profile-header">
+    <div class="profile-avatar-big">P</div>
+    <div class="profile-name">Priya Sharma</div>
+    <div class="profile-handle">+91 98765 43210</div>
+    <div class="profile-badges">
+      <div class="badge badge-amber">🥇 Gold</div>
+      <div class="badge badge-emerald">✅ Verified</div>
+      <div class="badge" style="background:#DBEAFE;color:#1E40AF;">🔗 LinkedIn</div>
+    </div>
+  </div>
+
+  <div class="profile-stats">
+    <div class="profile-stat">
+      <div class="profile-stat-val">347</div>
+      <div class="profile-stat-label">Tasks</div>
+    </div>
+    <div class="profile-stat">
+      <div class="profile-stat-val">96.4%</div>
+      <div class="profile-stat-label">Accuracy</div>
+    </div>
+    <div class="profile-stat">
+      <div class="profile-stat-val">₹14.2K</div>
+      <div class="profile-stat-label">This Month</div>
+    </div>
+  </div>
+
+  <div style="background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+    <div class="settings-item" onclick="goToMain('screen-leaderboard')">
+      <div class="settings-icon" style="background:var(--amber-light);">🏆</div>
+      <div class="settings-label">Achievements & Milestones</div>
+      <div class="settings-arrow">›</div>
+    </div>
+    <div class="settings-item" onclick="goToMain('screen-referral')">
+      <div class="settings-icon" style="background:#D1FAE5;">🎁</div>
+      <div class="settings-label">Referral Program</div>
+      <div class="settings-arrow">›</div>
+    </div>
+    <div class="settings-item">
+      <div class="settings-icon" style="background:#DBEAFE;">🌐</div>
+      <div class="settings-label">Language: English</div>
+      <div class="settings-arrow">›</div>
+    </div>
+    <div class="settings-item">
+      <div class="settings-icon" style="background:#FEF3C7;">🔔</div>
+      <div class="settings-label">Notifications</div>
+      <div class="settings-arrow">›</div>
+    </div>
+    <div class="settings-item">
+      <div class="settings-icon" style="background:#EDE9FE;">🔒</div>
+      <div class="settings-label">Privacy & Security</div>
+      <div class="settings-arrow">›</div>
+    </div>
+    <div class="settings-item">
+      <div class="settings-icon" style="background:#F0FDF4;">📄</div>
+      <div class="settings-label">Help & Support</div>
+      <div class="settings-arrow">›</div>
+    </div>
+    <div class="settings-item" style="color:var(--red);">
+      <div class="settings-icon" style="background:#FEE2E2;">🚪</div>
+      <div class="settings-label" style="color:var(--red);">Sign Out</div>
+      <div class="settings-arrow" style="color:var(--red);">›</div>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────── -->
+<!-- BOTTOM NAV                                  -->
+<!-- ─────────────────────────────────────────── -->
+<nav class="bottom-nav" id="bottom-nav">
+  <button class="nav-item active" onclick="goToMain('screen-home')" id="nav-home">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+    <span class="nav-label">Home</span>
+  </button>
+  <button class="nav-item" onclick="goToMain('screen-annotate')" id="nav-tasks">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/></svg>
+    <span class="nav-label">Tasks</span>
+  </button>
+  <button class="nav-item" onclick="goToMain('screen-learn')" id="nav-learn">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3L1 9l11 6 9-4.91V17M1 9v8"/><path d="M5 13v5.5a6 6 0 0012 0V13"/></svg>
+    <span class="nav-label">Learn</span>
+  </button>
+  <button class="nav-item" onclick="goToMain('screen-earn')" id="nav-earn">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M8 10h5a2 2 0 010 4H8m0 0h8"/></svg>
+    <span class="nav-label">Earn</span>
+  </button>
+  <button class="nav-item" onclick="goToMain('screen-profile')" id="nav-profile">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    <span class="nav-label">Profile</span>
+  </button>
+</nav>
+
+</div><!-- /phone -->
+
+<script>
+// Screen management
+let currentScreen = 'screen-splash';
+
+function goTo(id) {
+  document.getElementById(currentScreen).classList.remove('active');
+  document.getElementById(id).classList.add('active');
+  currentScreen = id;
+}
+
+function goToMain(id) {
+  goTo(id);
+  document.getElementById('bottom-nav').classList.add('visible');
+  // Scroll to top
+  document.getElementById(id).scrollTop = 0;
+  // Update nav
+  const navMap = {
+    'screen-home': 'nav-home',
+    'screen-annotate': 'nav-tasks',
+    'screen-learn': 'nav-learn',
+    'screen-earn': 'nav-earn',
+    'screen-profile': 'nav-profile',
+    'screen-leaderboard': null,
+    'screen-referral': null,
+    'screen-milestones': null,
+  };
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  const navId = navMap[id];
+  if (navId) document.getElementById(navId).classList.add('active');
+}
+
+// Auto-advance from splash
+setTimeout(() => goTo('screen-ob1'), 2400);
+
+// Language selection
+function selectLang(el) {
+  document.querySelectorAll('.lang-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  el.querySelector('.lang-check').textContent = '✓';
+  document.querySelectorAll('.lang-option:not(.selected) .lang-check').forEach(c => c.textContent = '');
+}
+
+// Withdraw tabs
+function switchTab(el, tab) {
+  document.querySelectorAll('.withdraw-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('methods-fiat').style.display = tab === 'fiat' ? 'block' : 'none';
+  document.getElementById('methods-crypto').style.display = tab === 'crypto' ? 'block' : 'none';
+}
+
+// Leaderboard tabs
+function switchLbTab(tab) {
+  const isLb = tab === 'lb';
+  document.getElementById('lb-tab').classList.toggle('active', isLb);
+  document.getElementById('ms-tab').classList.toggle('active', !isLb);
+  document.getElementById('lb-content').style.display = isLb ? 'block' : 'none';
+  document.getElementById('ms-content').style.display = isLb ? 'none' : 'block';
+}
+
+// Annotation complete
+function showAnnoComplete() {
+  const el = document.getElementById('anno-complete');
+  el.style.display = 'flex';
+}
+
+// Animate earnings on home
+function animateEarnings() {
+  const el = document.getElementById('home-earn');
+  if (!el) return;
+  let n = 0;
+  const target = 842;
+  const step = Math.ceil(target / 40);
+  const t = setInterval(() => {
+    n = Math.min(n + step, target);
+    el.textContent = n.toLocaleString('en-IN');
+    if (n >= target) clearInterval(t);
+  }, 30);
+}
+
+// Tool selection
+document.querySelectorAll('.anno-tool').forEach(tool => {
+  tool.addEventListener('click', () => {
+    document.querySelectorAll('.anno-tool').forEach(t => t.classList.remove('active'));
+    tool.classList.add('active');
+  });
+});
+
+// Label chip selection
+document.querySelectorAll('.anno-label-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.anno-label-chip').forEach(c => {
+      c.style.borderColor = 'transparent';
+      c.style.filter = '';
+    });
+    chip.style.borderColor = 'white';
+    chip.style.filter = 'brightness(1.2)';
+  });
+});
+
+// Run earnings animation when home becomes visible
+const homeObs = new MutationObserver((muts) => {
+  muts.forEach(m => {
+    if (m.target.id === 'screen-home' && m.target.classList.contains('active')) {
+      animateEarnings();
+    }
+  });
+});
+const homeEl = document.getElementById('screen-home');
+if (homeEl) homeObs.observe(homeEl, { attributes: true, attributeFilter: ['class'] });
+</script>
+</body>
+</html>
