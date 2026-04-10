@@ -1,0 +1,64 @@
+schema: paperclip/v1
+
+company:
+  name: annotate.fun
+  mission: >
+    Build the world's most worker-first data annotation platform.
+    Win the supply-side moat by being the platform annotators prefer —
+    warm, earnings-forward, and human-first in a cold enterprise category.
+  version: 1.0.0
+
+agents:
+  ceo:
+    model: claude-opus-4-6
+    skills:
+      - plan-ceo-review
+      - office-hours
+      - brainstorming
+  frontend-engineer:
+    model: claude-sonnet-4-6
+    skills:
+      - frontend-design
+      - design-review
+      - qa
+    inputs:
+      env:
+        DESIGN_SYSTEM: DESIGN.md
+  backend-engineer:
+    model: claude-sonnet-4-6
+    skills:
+      - implementing
+      - investigate
+      - health
+  release-engineer:
+    model: claude-sonnet-4-6
+    skills:
+      - ship
+      - land-and-deploy
+      - github
+    inputs:
+      env:
+        GH_TOKEN:
+          kind: secret
+          requirement: optional
+  qa-engineer:
+    model: claude-sonnet-4-6
+    skills:
+      - qa
+      - benchmark
+      - design-review
+  content-writer:
+    model: claude-sonnet-4-6
+    skills:
+      - brand-voice-enforcement
+      - writing-documentation
+
+teams:
+  engineering:
+    lead: ceo
+    members:
+      - frontend-engineer
+      - backend-engineer
+      - release-engineer
+      - qa-engineer
+      - content-writer
